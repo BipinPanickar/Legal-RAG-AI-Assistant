@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Legal RAG Assistant · Indian family law</title>
+<style>
+:root{--ink:#132a37;--sub:#455f69;--teal:#126658;--line:#d9e1df;--paper:#fff;--mist:#edf5f1}
+*{box-sizing:border-box}
+body{font:16px/1.55 "Segoe UI",Arial,sans-serif;color:var(--ink);background:#f5f6f3;margin:0}
+header{background:var(--ink);color:white}
+nav,main,footer{width:min(1150px,92%);margin:auto}
+nav,.row{display:flex;align-items:center;justify-content:space-between;gap:14px}
+nav{padding:17px 0;flex-wrap:wrap}nav strong{display:flex;align-items:center;gap:12px;font-size:18px;font-weight:600}
+nav span{color:#c7dfda;font-size:14px}
+h1,h2,p,ol{margin:0}
+h1{font:normal clamp(30px,4vw,42px)/1.18 Georgia,serif;letter-spacing:-.8px;margin:35px 0 10px}
+h2{font:600 20px/1.35 "Segoe UI",Arial,sans-serif}h3{margin:6px 0 9px;font-size:17px}
+p{color:var(--sub)}.intro{max-width:800px}
+.grid{display:grid;grid-template-columns: minmax(340px,.92fr) minmax(0,1.18fr);gap:22px;margin:26px 0 20px;align-items:start}
+form,article{background:var(--paper);border:1px solid var(--line);border-radius:15px;padding:25px;box-shadow:0 5px 14px #16372a04}
+textarea,button,input{font:inherit;color:inherit}
+textarea{display:block;width:100%;padding:15px;margin:16px 0 6px;border:1px solid #aabbba;border-radius:9px;resize:vertical;min-height:142px}
+textarea:focus-visible,button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #48a58d;outline-offset:3px}
+small,.fine{display:block;color:var(--sub);font-size:14px}
+button{cursor:pointer;border:0;background:transparent;font-weight:600;border-radius:8px}
+.clear{font-size:14px;color:var(--teal);padding:5px 8px}.clear:hover{background:var(--mist)}
+.option{margin:18px 0;display:flex;align-items:flex-start;gap:10px;font-weight:600;font-size:15px;cursor:pointer}
+.option small{margin-top:2px;font-weight:400}
+input{accent-color:var(--teal);width:18px;height:18px;flex:none;margin:3px 0}
+.run{width:100%;color:white;background:var(--teal);padding:13px 16px;display:flex;justify-content:space-between;align-items:center}
+.run:hover{background:#0a5044}button:disabled{opacity:.6;cursor:wait}
+article h2{margin-bottom:12px}
+.sample{display:flex;justify-content:space-between;align-items:center;gap:20px;width:100%;text-align:left;border:1px solid var(--line);padding:14px 16px;margin:12px 0;background:white;font-weight:500}
+.sample:hover{border-color:var(--teal);background:var(--mist)}
+.sample:after{content:"↗";color:var(--teal);font-size:21px}
+section{margin-top:16px;padding:16px 0 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+section p{color:var(--ink);margin-bottom:8px}
+a{color:var(--teal);text-underline-offset:3px;font-weight:600;font-size:14px}
+.tag{font-size:13px;font-weight:600;color:var(--teal)}
+.callout{margin:16px 0;padding:14px;background:var(--mist);border-radius:9px}
+.alert{background:#fff3df;color:#703c01}
+footer{padding:0 0 28px;color:var(--sub);font-size:14px}
+[hidden]{display:none!important}
+@media(max-width:800px){.grid{grid-template-columns:1fr;gap:16px}form,article{padding:18px}nav span{display:none}h1{margin-top:24px}}
+</style>
+</head>
+<body>
+<header><nav><strong>
+<svg width="28" height="28" viewBox="0 0 32 32" fill="none" stroke="#9ae2ca" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+<path d="M16 3v24M5 8h22M10 28h12M7 8l-5 11h10L7 8m18 0-5 11h10L25 8M2 19q5 6 10 0m8 0q5 6 10 0"/>
+</svg>Legal RAG Assistant</strong><a style="color:white" href="/">Research</a><a style="color:white" href="/cases/">Case analysis</a><a style="color:white" href="/library/">Library</a></nav></header>
+<main>
+<h1>Family law notes</h1>
+<p class="intro">Search selected sections of the Hindu Marriage Act, 1955 and the Protection of Women from Domestic Violence Act, 2005. Each result links to the official text on India Code.</p>
+<div class="grid">
+<form id="form" method="post" action="{% url 'ask' %}" autocomplete="off">
+{% csrf_token %}
+<div class="row"><h2><label for="query">Your question</label></h2><button class="clear" type="reset">Clear</button></div>
+<textarea id="query" rows="5" required minlength="5" maxlength="1500" placeholder="What are the conditions for a divorce by mutual consent?" spellcheck="false"></textarea>
+<small>Use general terms. Leave out names, contact details and case numbers.</small>
+<label class="option"><input type="checkbox" id="semantic"><span>Rank results by meaning<small>MiniLM runs on this computer. The first search can take a couple of minutes.</small></span></label>
+<label class="option"><input type="checkbox" id="ai"><span>Add a Groq AI summary<small>Groq receives only the top public note. Your question stays on this computer.</small></span></label>
+<button class="run" type="submit" id="run"><span>Search the law</span><span aria-hidden="true">→</span></button>
+</form>
+<article id="results" aria-live="polite" aria-atomic="true" tabindex="-1">
+<div id="examples">
+<h2>Try a question</h2><p>Select an example to place it in the question box.</p>
+<button class="sample">Who can file a domestic violence complaint?</button>
+<button class="sample">What does section 13B of the Hindu Marriage Act cover?</button>
+<button class="sample">How does interim maintenance differ from permanent alimony?</button>
+<button class="sample">How can I register a Hindu marriage?</button>
+<p class="fine">Search works locally. Both the AI summary and ranking by meaning are optional.</p>
+</div><div id="response"></div>
+</article>
+</div>
+</main>
+<footer>For general research only. Check the cited law, amendments and relevant judgments with a qualified lawyer before acting. This library cannot check criminal records or predict outcomes.</footer>
+<script>
+const $ = id => document.getElementById(id);
+const form = $('form'), query = $('query'), out = $('response'), run = $('run');
+const samples = document.querySelectorAll('.sample');
+let current;
+for(const sample of samples) sample.addEventListener('click', () => {
+    query.value = sample.textContent;
+    query.focus();
+});
+function add(parent, tag, text, cls=''){
+    const el = document.createElement(tag);
+    el.className = cls;
+    el.textContent = text;
+    parent.append(el);
+    return el;
+}
+function render(data){
+    out.replaceChildren();
+    if(data.notice) add(out,'p',data.notice,'callout alert');
+    if(!data.sources?.length){
+        add(out,'h2',data.status==='unsupported'?'Outside this library':'Search unavailable');
+        add(out,'p',data.answer);
+        return;
+    }
+    add(out,'h2',data.sources.length===1?'Relevant section':'Relevant sections');
+    const topic = data.classification;
+    let status = data.search;
+    if(topic?.case_type && !['Uncertain','Unavailable'].includes(topic.case_type)){
+        status += ' · Estimated topic ' + topic.case_type + ' (' + Math.round(topic.confidence*100) + '%)';
+    }
+    add(out,'p',status,'fine');
+    if(topic?.confidence) add(out,'small','The score estimates the topic only. It does not measure legal accuracy.');
+    if(data.warning) add(out,'p',data.warning,'callout alert');
+    if(data.ai_summary){
+        const ai=add(out,'div','','callout');
+        add(ai,'strong','Groq AI summary of [1]');
+        add(ai,'p',data.ai_summary);
+        add(ai,'small','Compare this with the source below. AI can make mistakes.');
+    }
+    data.sources.forEach((s,i)=>{
+        const block=add(out,'section','');
+        add(block,'div','['+(i+1)+'] '+s.act+' · Section '+s.section,'tag');
+        add(block,'h3',s.title);
+        add(block,'p',s.summary);
+        const url=new URL(s.url);
+        if(url.origin==='https://indiacode.gov.in'){
+            const link=add(block,'a','Read section '+s.section+' on India Code ↗');
+            link.href=url.href; link.target='_blank';link.rel='noopener noreferrer';
+        }
+        add(block,'small','Local summary · PDF page '+s.page+' · Edition '+s.edition);
+    });
+}
+form.addEventListener('reset',()=>{
+    current?.abort(); current=null;
+    out.replaceChildren();$('examples').hidden=false;run.disabled=false;query.readOnly=false;
+    query.focus();
+});
+form.addEventListener('submit',async event=>{
+    event.preventDefault();
+    if(run.disabled)return;
+    const controller=new AbortController(); current=controller;
+    const semantic=$('semantic').checked, ai=$('ai').checked;
+    run.disabled=true;query.readOnly=true;$('examples').hidden=true;
+    out.replaceChildren();
+    add(out,'p',semantic?'Loading local search and checking the sections…':'Checking the library…');
+    if(window.innerWidth<801)$('results').scrollIntoView({block:'nearest'});
+    const timeout=setTimeout(()=>controller.abort(),semantic?240000:75000);
+    try{
+        const res=await fetch(form.action,{method:'POST',cache:'no-store',
+            headers:{'Content-Type':'application/json','X-CSRFToken':form.elements.csrfmiddlewaretoken.value},
+            body: JSON.stringify({query:query.value,use_ai:ai,use_semantic:semantic}),signal:controller.signal});
+        if(current!==controller)return;
+        if(res.status===403)throw Error();
+        const data=await res.json();
+        if(current===controller)render(data);
+    }catch(err){
+        if(current===controller)render({status:'error',answer:'Please refresh the page and try again with the optional settings off.'});
+    }finally{
+        clearTimeout(timeout);
+        if(current===controller){run.disabled=false;query.readOnly=false;current=null;}
+    }
+});
+</script>
+</body>
+</html>

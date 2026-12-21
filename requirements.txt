@@ -1,0 +1,33 @@
+# Local Windows environment, CPython 3.9.18. See README for model setup.
+Django==4.2.30
+python-dotenv==1.2.1
+groq==0.37.1
+httpx==0.28.1
+numpy==2.0.2
+scipy==1.13.1
+scikit-learn==1.6.1
+faiss-cpu==1.13.0
+sentence-transformers==5.1.2
+torch==2.8.0
+transformers==4.57.6
+huggingface-hub==0.36.2
+safetensors==0.7.0
+tokenizers==0.22.2
+langchain-text-splitters==0.3.11
+langchain-core==0.3.83
+langsmith==0.4.37
+langgraph==0.6.11
+langgraph-checkpoint==2.1.2
+langgraph-prebuilt==0.6.5
+langgraph-sdk==0.2.9
+ormsgpack==1.11.0
+xxhash==4.1.0
+pypdfium2==5.15.2
+Pillow==11.3.0
+winrt-runtime==3.2.1; sys_platform == 'win32'
+winrt-Windows.Foundation==3.2.1; sys_platform == 'win32'
+winrt-Windows.Foundation.Collections==3.2.1; sys_platform == 'win32'
+winrt-Windows.Graphics.Imaging==3.2.1; sys_platform == 'win32'
+winrt-Windows.Storage.Streams==3.2.1; sys_platform == 'win32'
+winrt-Windows.Globalization==3.2.1; sys_platform == 'win32'
+winrt-Windows.Media.Ocr==3.2.1; sys_platform == 'win32'

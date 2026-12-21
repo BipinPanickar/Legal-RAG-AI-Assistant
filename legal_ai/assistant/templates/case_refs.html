@@ -1,0 +1,6 @@
+<ul class="refs">
+{% for ref in refs %}
+<li><a href="{% url 'edition' ref.doc %}?page={{ ref.page }}#page" target="_blank" rel="noopener noreferrer">{{ ref.code }} · PDF p. {{ ref.page }}</a>
+<small>{{ ref.edition }}</small> <a href="{{ ref.url }}" rel="noopener noreferrer" target="_blank" aria-label="Official {{ ref.code }} PDF, page {{ ref.page }}">Official PDF ↗</a></li>
+{% endfor %}
+</ul>

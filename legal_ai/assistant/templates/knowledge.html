@@ -1,0 +1,49 @@
+{% extends "base_research.html" %}
+{% block title %}Library{% endblock %}
+{% block main %}
+<div class="row"><div><div class="caps">Knowledge management</div><h1>Document library</h1></div>
+<button onclick="const box=document.getElementById('add');box.open=true;box.scrollIntoView()">＋ Add PDF</button></div>
+<p>Inspect the source and extracted text before making a document searchable.</p>
+{% if problem %}<div role="alert" class="hint warn">{{ problem }}</div>{% endif %}
+<div class="cards">
+<div class="panel"><p class="small">Active documents</p><strong class="stat">{{ total }}</strong></div>
+<div class="panel"><p class="small">Official sources</p><strong class="stat">{{ official }}</strong></div>
+<div class="panel"><p class="small">Indexed pages</p><strong class="stat">{{ pages }}</strong></div>
+<div class="panel"><p class="small">Awaiting review</p><strong class="stat">{{ drafts }}</strong></div>
+</div>
+<details class="panel" id="add" {% if problem %}open{% endif %}><summary>Import an authorised PDF</summary>
+<p class="space">Uploads stay on this PC. They are always marked as local, even when the title matches an official source. Anyone with access to this local app can read the library.</p>
+{% include "upload_fields.html" %}
+</details>
+<div class="panel space">
+<div class="controls"><input id="filter" type="search" aria-label="Filter documents" placeholder="Filter by title, court or topic">
+<select id="status" aria-label="Document status"><option value="">All statuses</option><option value="active">Active</option><option value="draft">Awaiting review</option><option value="archived">Archived</option></select>
+<select id="category" aria-label="Source type"><option value="">All types</option><option>Constitution</option>{% for k in kinds %}<option>{{ k }}</option>{% endfor %}</select></div>
+<table class="space"><thead><tr><th>Source and edition</th><th class="hide">Practice area</th><th class="hide">Pages</th><th>Status</th></tr></thead>
+<tbody>
+{% for item in docs %}
+<tr data-status="{{ item.status }}" data-kind="{{ item.kind }}"><td><a href="{% url 'edition' item.id %}">{{ item.title }}</a>
+<small>{{ item.issuer }} · {{ item.edition }}{% if item.url %} · Official PDF{% else %} · Local upload{% endif %}</small></td>
+<td class="hide">{{ item.topic }}<small>{{ item.jurisdiction }} · {{ item.kind }}</small></td>
+<td class="hide">{{ item.count }}</td>
+<td><span class="pill {{ item.status }}">{% if item.status == 'draft' %}Review{% else %}{{ item.status|title }}{% endif %}</span></td></tr>
+{% endfor %}
+</tbody></table>
+<p class="space" id="empty" hidden>No matching documents.</p>
+</div>
+<script>
+function filterDocs(){
+ const read=id=>document.getElementById(id).value;
+ let count=0;
+ for(const row of document.querySelectorAll('tbody tr')){
+    row.hidden=!!((read('status')&&read('status')!==row.dataset.status) ||
+        (read('category')&&read('category')!==row.dataset.kind) ||
+        !row.textContent.toLowerCase().includes(read('filter').trim().toLowerCase()));
+    if(!row.hidden)count++;
+ }
+ document.getElementById('empty').hidden=count>0;
+}
+for(const id of ['filter','status','category'])document.getElementById(id).oninput=filterDocs;
+filterDocs();
+</script>
+{% endblock %}

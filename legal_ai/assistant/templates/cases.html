@@ -1,0 +1,176 @@
+{% extends "base_research.html" %}
+{% block title %}Case analysis{% endblock %}
+{% block main %}
+<style>
+.case-input,.case-output{min-width:0}
+.case-input{align-self:start}
+.lead-list{list-style:none;padding:0}
+.lead-list li{padding:13px 0;border-bottom:1px solid #cbdcd7}
+.lead-list li:last-child{border:0}
+.lead-list a{display:inline-block;margin-right:12px;font-size:14px}
+.lead-list strong{display:block;line-height:1.42}
+.lead-list .actions{margin-top:5px}
+.case-input textarea{min-height:155px}
+.case-output h2{font:normal 27px/1.2 Georgia,serif}
+.case-output .result h3{font-size:20px;margin:5px 0}
+.case-output .result p{white-space:normal;line-height:1.52}
+.case-output blockquote{border-left:3px solid #9dbeb1;margin:10px 0;padding:5px 12px;font:17px/1.55 Georgia,serif}
+.case-output .law{color:var(--teal);font-weight:700}
+.refs{list-style:none;padding:0;margin:.7em 0;font-size:14px}
+.refs li{display:flex;gap:12px;flex-wrap:wrap;border-bottom:1px solid #e7ede9;padding:6px 0}
+.refs a:last-child{margin-left:auto}
+.case-output .penalty{padding:14px 16px;background:#edf6f1;border-left:3px solid var(--teal);border-radius:0 7px 7px 0}
+.case-output .penalty p{margin:4px 0}
+.case-output .evidence{padding-left:20px;font-size:14px}
+.case-output .evidence li{margin:7px 0}
+.case-input select{font-size:15px}
+.case-output .actions{gap:7px}
+.case-input small{display:block;margin-top:6px}
+.case-output .pill{white-space:normal}
+.case-output summary{font-size:15px}
+.case-output .example:after{content:"↙"}
+.case-output .example{font-weight:400}
+.case-output .example small{font-weight:700}
+.case-loader{margin-top:12px;display:flex;align-items:center;gap:10px;color:var(--teal)}
+.case-loader:before{content:"";display:block;width:16px;height:16px;flex:none;border-radius:50%;border:2px solid #c9e5da;border-top-color:var(--teal);animation:rotate 1s linear infinite}
+@keyframes rotate{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.case-loader:before{animation:none}}
+</style>
+<div class="caps">Indian law · Local analysis</div>
+<h1>Analyse a case</h1>
+<p class="lede">Describe one incident in India. The assistant checks your account for missing facts and searches official sources on this computer.</p>
+<div class="columns">
+<form class="panel case-input" method="post" id="caseForm" action="{% url 'cases' %}" autocomplete="off">
+{% csrf_token %}
+<div class="row"><h2><label for="summary" style="font-size:20px">Case summary</label></h2><a href="{% url 'cases' %}" class="small">Start over</a></div>
+{% if error %}<p class="hint warn" role="alert">{{ error }}</p>{% endif %}
+<textarea id="summary" name="summary" required minlength="10" maxlength="2000" rows="6" class="space" spellcheck="false" placeholder="What happened? Describe the act, injuries, any weapons and what led up to it.">{{ summary }}</textarea>
+<small>Use English or short Hindi, Marathi or Hinglish descriptions. Confirm the recognised event. Omit names and private details. This form does not save the summary or send it to an AI provider.</small>
+<label class="space" for="incident">Incident date</label>
+<input type="date" name="incident" id="incident" max="{{ today }}" value="{{ incident }}">
+<small>For criminal matters, enter the date here or in the summary. Use day/month/year in plain text.</small>
+{% if report.date_issue %}<p class="hint warn">{{ report.date_issue }}</p>{% endif %}
+{% if report.questions %}
+<div id="followup">
+<hr><h3>Clarify the facts</h3><small>Leave uncertain answers open. A new detail may lead to more questions.</small>
+{% for q in report.questions %}
+<label class="space">{{ q.prompt }}
+<select name="{{ q.key }}"><option value="">Not known</option>{% for val,caption in q.options %}<option value="{{ val }}" {% if q.selected == val %}selected{% endif %}>{{ caption }}</option>{% endfor %}</select>
+</label>{% endfor %}</div>
+{% endif %}
+<button class="primary space" type="submit"><span id="submitText">{% if report %}Update analysis{% else %}Analyse case{% endif %}</span><span aria-hidden="true">→</span></button>
+<div class="case-loader small" id="loading" role="status" hidden>Reading the account and checking official pages. The first local search can take a few minutes.</div>
+<small>The search runs locally. Changing the summary resets your answers. Only selected offences have a checked punishment clause.</small>
+<details class="space small"><summary>What is covered?</summary>
+<p class="space">The criminal search covers the 358 BNS section openings. Search results are suggestions for reading. Only selected adult incidents under the central BNS from 1 July 2024 have punishment checks. Hurt, assault, restraint, confinement, theft, snatching and intimidation. Following and physical contact have a separate guided check with research links only. Also selected domestic violence remedies, Hindu marriage matters and basic civil jurisdiction.</p>
+<p class="space">The model looks for similar ways of describing an incident. Separate checks look for supporting facts, ask about missing details and verify the legal pages. Complex accounts, state variations, IPC matters, child cases and special offences need independent review.</p></details>
+</form>
+<article class="panel case-output" id="output" aria-live="polite">
+{% if report %}
+<div class="actions">{% for category in report.categories %}<span class="pill">{{ category }}</span>{% endfor %}</div>
+<h2 class="space">{% if report.items %}Possible provisions{% elif report.guides %}Research leads to verify{% elif report.related_sections %}Sections to check{% elif report.questions or report.date_issue or report.issues %}More information needed{% else %}No verified match{% endif %}</h2>
+{% if report.personal_incident %}
+<details class="space" {% if not report.items %}open{% endif %}><summary>Safety and support in India</summary>
+{% include "incident_help.html" %}</details>
+{% elif report.notice %}<p class="hint warn">{{ report.notice }}</p>{% endif %}
+{% if report.events and not report.issues %}<p class="small space"><strong>Reported events</strong> · {{ report.events|join:" · " }}</p>{% endif %}
+{% if report.issues %}
+<h3 class="space">Check what happened</h3>
+<ol class="evidence">{% for issue in report.issues %}
+<li><strong>{{ issue.title }}</strong><br>{{ issue.ask }}</li>
+{% endfor %}</ol>
+{% endif %}
+{% if report.analysis_mode == "model" %}
+<p class="small space"><strong>Local language check</strong> · MiniLM</p>
+{% if report.semantic_topics %}<p class="small">Possible events to check — {{ report.semantic_topics|join:", " }}. Review the facts before relying on the results.</p>
+{% else %}<p class="small">No distinct event matched the model's examples. Only explicit wording and your answers are used.</p>{% endif %}
+{% elif report.analysis_mode == "unavailable" %}<p class="hint warn">The local language model could not load. Only explicit wording and your answers are used.</p>
+{% elif report.analysis_mode == "length" %}<p class="hint warn">For language matching, use up to 12 short sentences. Only explicit wording and your answers are used here.</p>{% endif %}
+{% if report.date_issue %}<p class="space">{{ report.date_issue }}</p>{% elif report.date %}<p class="small space">Incident date · {{ report.date }} · Central law</p>{% endif %}
+{% if report.questions and report.pending %}<p class="hint">Answer the open questions in the form, then choose <strong>Update analysis</strong>. Incomplete issues may be withheld.</p>{% endif %}
+{% for note in report.notes %}<p class="space">{{ note }}</p>{% endfor %}
+{% for guide in report.guides %}
+<section class="result">
+<small>{% if guide.refs %}Checked local pages · Research lead{% else %}External reference · Check the applicable edition{% endif %}</small>
+<h3>{{ guide.title }}</h3><p>{{ guide.text }}</p>
+{% if guide.refs %}{% include "case_refs.html" with refs=guide.refs %}{% endif %}
+{% for link in guide.links %}<p><a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.title }} ↗</a></p>{% endfor %}
+</section>
+{% endfor %}
+{% if report.facts %}<details class="space"><summary>Facts read from the summary</summary><ul class="evidence">
+{% for fact in report.facts %}<li>{{ fact.prompt }} <strong>{{ fact.label }}</strong></li>{% endfor %}</ul>
+<p class="small">If a fact is wrong, revise the summary before using these results.</p></details>{% endif %}
+{% if report.criminal %}<p class="hint small">These are possible offences for lawyer review. A court determines guilt and sentence. Do not add the penalties together. A bail classification does not predict release.</p>{% endif %}
+{% for item in report.items %}
+<section class="result">
+<div class="law">{{ item.code }} · Section{% if ',' in item.section or ' and ' in item.section %}s{% endif %} {{ item.section }}</div>
+<h3>{{ item.title }}</h3>
+<small>{{ item.refs.0.title }}</small>
+<p>{{ item.condition }}</p>
+{% if item.penalty %}
+<div class="penalty"><strong>Possible statutory punishment</strong><p>{{ item.penalty }}</p></div>
+<p class="small"><strong>BNSS First Schedule</strong><br>{{ item.classification }}</p>
+<details><summary>Read the punishment clause</summary><blockquote>{{ item.quote }}</blockquote><small>Extracted PDF text. Check the complete section and exceptions.</small></details>
+{% else %}<p class="hint small">This is a remedy or procedural issue. No criminal punishment is assigned here.</p>{% endif %}
+<div class="space"><strong>Verify the source</strong>
+{% include "case_refs.html" with refs=item.refs %}</div>
+{% if item.related %}<h3>Related Supreme Court decision</h3>
+<strong>{{ item.related.0.title }}</strong><p>{{ item.topic }}</p>
+{% include "case_refs.html" with refs=item.related %}{% endif %}
+{% if item.historical %}<p class="small"><strong>Earlier Supreme Court decision</strong><br>
+<a href="{{ item.historical.2 }}" target="_blank" rel="noopener noreferrer">{{ item.historical.0 }} ↗</a><br>{{ item.historical.1 }}. Check its relevance to the BNS separately.</p>{% endif %}
+</section>
+{% empty %}<p class="space small">No punishment is suggested. This does not rule out an offence or a legal remedy.</p>{% endfor %}
+{% if report.retrieval_warning %}<p class="hint small">{{ report.retrieval_warning }}</p>{% endif %}
+{% if report.related_sections %}
+<details class="space" {% if not report.items and not report.guides %}open{% endif %}>
+<summary>{% if report.items or report.guides %}Other sections to read{% else %}Research matches{% endif %}</summary>
+<p class="space small">These passages share words or meaning with the summary. They may include alternatives or exceptions. Check the full text before applying a section.</p>
+<ol class="lead-list">
+{% for lead in report.related_sections %}
+<li><strong>{{ lead.code }} {{ lead.section }} · {{ lead.title }}</strong>
+{% for ref in lead.refs %}<div class="actions">
+<a href="{% url 'edition' ref.doc %}?page={{ ref.page }}#page" target="_blank" rel="noopener noreferrer">Compare page {{ ref.page }}</a>
+<a href="{{ ref.url }}" rel="noopener noreferrer" target="_blank">Official PDF ↗</a></div>{% endfor %}</li>
+{% endfor %}</ol></details>
+{% endif %}
+{% if report.retrieval_modes %}<p class="space small">Local search · {{ report.retrieval_modes|join:" · " }}</p>{% endif %}
+{% if report.criminal %}<details class="space"><summary>Effective date and legal limits</summary><p>These BNS provisions commenced on 1 July 2024. The criminal law editions used here are dated 6 October 2025. Check earlier or later changes, local law, defences and the effect of multiple allegations.</p>{% include "case_refs.html" with refs=report.commencement %}</details>{% endif %}
+<hr><a href="/">Search the full library →</a>
+{% else %}
+<h2>Try a fictional case</h2><p class="small space">Choose an example to fill the form. Review the facts before submitting.</p>
+{% for name,example in examples %}<button class="example" type="button"><span><small>{{ name|upper }}</small><span>{{ example }}</span></span></button>{% endfor %}
+<p class="small space">The tool suggests research leads. Ask a qualified Indian lawyer to review the facts and current law.</p>
+{% endif %}
+</article>
+</div>
+<script>
+const summary=document.getElementById('summary'),incident=document.getElementById('incident'),output=document.getElementById('output');
+const caseForm=document.getElementById('caseForm'),loading=document.getElementById('loading');
+function busy(active){
+  caseForm.querySelector('button[type=submit]').disabled=active;
+  loading.hidden=!active;
+  caseForm.setAttribute('aria-busy',String(active));
+  for(const b of document.querySelectorAll('.example'))b.disabled=active;
+}
+caseForm.addEventListener('submit',()=>busy(true));
+window.addEventListener('pageshow',()=>busy(false));
+for (const b of document.querySelectorAll('.example')) b.onclick=()=>{
+  summary.value=b.querySelector('span span').textContent;
+  incident.value=summary.value.includes('divorce')?'':'2025-08-10';
+  summary.focus();
+};
+{% if report %}
+function stale(){
+  output.replaceChildren();
+  const p=document.createElement('p');
+  p.textContent='The information has changed. Update the analysis to check the new facts.';
+  output.append(p);
+}
+summary.addEventListener('input',()=>{document.getElementById('followup')?.remove();stale()});
+incident.addEventListener('input',stale);
+for(const field of document.querySelectorAll('select'))field.addEventListener('change',stale);
+if (window.innerWidth<841) document.getElementById('{% if report.date_issue %}incident{% elif report.questions and report.pending %}followup{% else %}output{% endif %}').scrollIntoView({block:'start'});
+{% endif %}
+</script>
+{% endblock %}

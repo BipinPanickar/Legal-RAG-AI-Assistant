@@ -1,0 +1,173 @@
+{% extends "base_research.html" %}
+{% block main %}
+<div class="caps">Indian law · {{ docs|length }} active document{{ docs|pluralize }}</div>
+<h1>Search the law and judgments</h1>
+<p class="lede">Ask a question in your own words or describe an incident. You can also look up an Act, section or judgment and check the original page.</p>
+<div class="columns">
+<form id="form" class="panel" method="post" action="{% url 'find' %}" autocomplete="off">{% csrf_token %}
+<div class="row"><h2><label for="query" style="font-size:20px">Your question</label></h2><button type="reset" class="plain">Clear</button></div>
+<div id="earlier" hidden class="hint small">
+  <strong>Earlier question in this tab</strong>
+  <p id="previousText" style="white-space:pre-wrap;overflow-wrap:anywhere"></p>
+  <button type="button" class="plain" id="fresh">Drop earlier context</button>
+</div>
+<textarea id="query" minlength="2" maxlength="1500" rows="4" required spellcheck="false" class="space" placeholder="What does Article 21 of the Constitution protect?"></textarea>
+<small>Leave out names and private details. Common Hindi, Marathi and Hinglish incident descriptions are supported. Responses are in English.</small>
+<label class="space">Search within<select id="doc"><option value="">All active documents</option>{% for d in docs %}<option value="{{ d.id }}">{{ d.title }} · {{ d.edition }}</option>{% endfor %}</select></label>
+<hr>
+<label class="option"><input type="checkbox" id="semantic"><span>Rank by meaning<small>Search official texts by meaning and keywords. The first local search can take a few minutes.</small></span></label>
+<label class="option space"><input type="checkbox" id="ai"><span>Add a Groq AI summary<small>Only a verified constitutional or legislative passage can be sent. Questions, judgments and uploads stay local.</small></span></label>
+<button id="run" class="primary space" type="submit"><span>Search library</span><span aria-hidden="true">→</span></button>
+<div class="space" id="followupRow" hidden>
+  <button type="button" class="plain" id="continueQuery">Ask a follow-up</button>
+  <small>Keep this question in the next search. Clear drops all context.</small>
+</div>
+</form>
+<article class="panel" id="results" aria-live="polite">
+<div id="examples"><h2>Start with an example</h2><p class="space small">Choose a question to fill the search box.</p>
+<button class="example"><span><small>CONSTITUTION</small><span>What does Article 21 protect?</span></span></button>
+<button class="example"><span><small>FAMILY LAW</small><span>Section 13B of the Hindu Marriage Act</span></span></button>
+<button class="example"><span><small>SUPREME COURT</small><span>Rajnesh v Neha disclosure of assets and liabilities</span></span></button>
+<button class="example"><span><small>POLICE COMPLAINT</small><span>What if the police refuse to register my FIR?</span></span></button>
+<button class="example"><span><small>INCIDENT</small><span>Someone stole my phone. What should I do?</span></span></button>
+<button class="example"><span><small>HISTORICAL LAW</small><span>Compare IPC 379 with BNS 303</span></span></button>
+<button class="example"><span><small>HINGLISH</small><span>Mera phone chori ho gaya, ab kya karu?</span></span></button>
+<p class="space small">Have a case summary? <a href="{% url 'cases' %}">Analyse a case</a></p>
+<p class="space small">Need another source? <a href="/library/">Manage your PDFs</a></p>
+</div><div id="out"></div></article></div>
+<template id="incidentHelp">
+  <div class="safety">{% include "incident_help.html" %}</div>
+  <h3 class="space">What to clarify</h3>
+  <p class="space" data-prompt></p>
+  <form method="post" action="{% url 'cases' %}" autocomplete="off">
+    {% csrf_token %}<input type="hidden" name="summary">
+    <button type="submit" class="primary space">Continue in Case Analysis <span aria-hidden="true">→</span></button>
+    <small>Your description stays on this PC. Leave out names and private details.</small>
+  </form>
+</template>
+<script>
+const byId=id=>document.getElementById(id);
+const form=byId('form'),out=byId('out'),query=byId('query'),doc=byId('doc'),run=byId('run');
+let current, prior='', submitted='';
+const earlier=byId('earlier'),followupRow=byId('followupRow');
+function context(value){
+  prior=value;
+  earlier.hidden=!prior;
+  byId('previousText').textContent=prior;
+  query.maxLength=prior?1500-prior.length-1:1500;
+  followupRow.hidden=true;
+}
+function clearResult(){
+  out.replaceChildren(); byId('examples').hidden=!!prior; followupRow.hidden=true;
+}
+byId('continueQuery').onclick=()=>{
+  if(current||!submitted||submitted.length>1390)return;
+  context(submitted);query.value='';clearResult();query.focus();
+};
+byId('fresh').onclick=()=>{context('');clearResult();query.focus()};
+doc.onchange=()=>{context('');submitted='';clearResult()};
+for(const b of document.querySelectorAll('.example'))b.onclick=()=>{context('');doc.value='';query.value=b.querySelector('span span').textContent;query.focus()};
+function put(parent,tag,txt,cls=''){const el=document.createElement(tag);el.textContent=txt;el.className=cls;parent.append(el);return el}
+function show(d){
+ out.replaceChildren();
+ followupRow.hidden=!submitted||submitted.length>1390||!!doc.value||d.status==='error'||!d.status;
+ if(d.status==='review'){
+   put(out,'h2',d.heading);
+   put(out,'p',d.answer,'space');
+   for(const card of d.guides){
+     const section=put(out,'section','','result');
+     put(section,'small',card.refs?'Checked local pages · Research lead':'External reference · Verify the applicable edition');
+     put(section,'h3',card.title);
+     put(section,'p',card.text);
+     const links=put(section,'div','','actions');
+     for(const ref of card.refs||[]){
+       put(links,'a',ref.code+' · PDF p. '+ref.page).href='/library/'+ref.doc+'/?page='+ref.page+'#page';
+     }
+     for(const ref of card.links||[]){
+       const link=put(links,'a',ref.title+' ↗');
+       link.href=ref.url;link.target='_blank';link.rel='noopener noreferrer';
+     }
+   }
+ }
+ if(d.notice&&!d.case?.safety)put(out,'p',d.notice,'hint warn');
+ if(d.resource==='phone'||d.resource==='fraud'){
+   const info=put(out,'div','','hint');
+   if(d.resource==='phone'){
+     put(info,'strong','Lost or stolen mobile');
+     put(info,'p','Keep a copy of your police report. You can request a handset block through the government portal. Keep the IMEI and personal details out of this chat.');
+     const link=put(info,'a','Open Sanchar Saathi ↗');link.href='https://ceir.sancharsaathi.gov.in/Home/index.jsp';
+   }else{
+     put(info,'strong','Financial cyber fraud in India');
+     put(info,'p','If money was taken online, call 1930 promptly and keep the transaction record privately. Never share a PIN or OTP here.');
+     const link=put(info,'a','National Cyber Crime Reporting Portal ↗');link.href='https://cybercrime.gov.in/';
+   }
+   const link=info.querySelector('a');link.target='_blank';link.rel='noopener noreferrer';
+ }
+ if(d.status==='incident'){
+   const heads={harm:'Help with an incident',threat:'Threats and intimidation',property:'Missing or taken property',movement:'Being stopped or confined',civil:'A civil dispute',mixed:'More than one issue'};
+   put(out,'h2',heads[d.case.topic]||'Help with an incident');
+ }
+ if(d.status==='clarify'){
+   put(out,'h2','A little more detail would help');
+   put(out,'p',d.answer,'space');
+   for(const title of d.choices){
+     const choice=put(out,'button',title,'example');
+     choice.type='button';
+     choice.onclick=()=>{context('');query.value=title;doc.value='';query.focus();form.requestSubmit()};
+   }
+ }
+ if(d.sources?.length&&d.answer){
+   put(out,'h2','In simple words');
+   put(out,'p',d.answer,'space');
+   put(out,'p',d.citation,'small space');
+   const first=d.sources[0];
+   if(d.last_page>first.page)put(out,'a','Check the continuation on PDF page '+d.last_page,'small').href='/library/'+first.doc+'/?page='+d.last_page+'#page';
+   put(out,'p','General information only. The details and date of an incident can change which law applies.','hint small');
+ }
+ if(d.case){
+   const help=byId('incidentHelp').content.cloneNode(true);
+   if(!d.case.safety)help.querySelector('.safety').remove();
+   help.querySelector('[data-prompt]').textContent=d.case.prompt;
+   help.querySelector('form').elements.summary.value=submitted;
+   if(submitted.length<10)help.querySelector('form').remove();
+   out.append(help);
+ }
+ if(['review','incident','clarify'].includes(d.status))return;
+ if(!d.sources?.length){put(out,'h2',d.status==='unsupported'?'No verified match':'Search unavailable');put(out,'p',d.answer,'space');if(d.status==='unsupported')put(out,'a','Describe an incident in Case Analysis').href="{% url 'cases' %}";return}
+ if(d.answer||d.case)out.append(document.createElement('hr'));
+ put(out,'h2',d.sources.length===1?'Source passage':'Source passages');
+ put(out,'p',d.search+' · Check the full page for exceptions and notes.','small');
+ if(d.warning)put(out,'p',d.warning,'hint warn');
+ if(d.ai_summary){const ai=put(out,'div','','hint');put(ai,'strong','Groq summary of [1]');put(ai,'p',d.ai_summary);put(ai,'small','AI can make mistakes. Verify with the text below.')}
+ d.sources.forEach((s,i)=>{
+   const block=put(out,'section','','result');
+   put(block,'small',(s.code?'Official source':'Local upload')+' · '+s.edition+' · PDF page '+s.page,'small');
+   put(block,'h3','['+(i+1)+'] '+s.title+(s.label?' · '+s.label:''));
+   if(s.citation)put(block,'small',s.citation);
+   put(block,'p',s.body);
+   const row=put(block,'div','','actions');
+   put(row,'a','Compare original page').href='/library/'+s.doc+'/?page='+s.page+'#page';
+   if(s.url && ['https://indiacode.gov.in','https://api.sci.gov.in'].includes(new URL(s.url).origin)){
+     const ext=put(row,'a','Official PDF ↗');ext.href=s.url;ext.target='_blank';ext.rel='noopener noreferrer';
+   }
+ });
+}
+form.onreset=()=>{current?.abort();current=null;submitted='';context('');doc.disabled=false;byId('fresh').disabled=false;out.replaceChildren();byId('examples').hidden=false;run.disabled=false;query.readOnly=false;query.focus()};
+query.addEventListener('input',clearResult);
+form.onsubmit=async e=>{
+ e.preventDefault();if(run.disabled)return;
+ submitted=prior?prior+'\n'+query.value.trim():query.value.trim();
+ const c=new AbortController();current=c;run.disabled=true;query.readOnly=true;
+ doc.disabled=true;byId('fresh').disabled=true;followupRow.hidden=true;
+ byId('examples').hidden=true;out.textContent=byId('semantic').checked?'Loading the local model and ranking passages…':'Searching the library…';
+ if(window.innerWidth<841)byId('results').scrollIntoView({block:'nearest'});
+ const timer=setTimeout(()=>c.abort(),240000);
+ try{
+ const response=await fetch(form.action,{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':form.elements.csrfmiddlewaretoken.value},
+ body:JSON.stringify({query:submitted,document:doc.value?Number(doc.value):null,use_ai:byId('ai').checked,use_semantic:byId('semantic').checked}),signal:c.signal});
+ const data=await response.json();if(c===current)show(data);
+ }catch{if(c===current)show({answer:'Please refresh the page and try again with optional settings off.'})}
+ finally{clearTimeout(timer);if(current===c){run.disabled=false;query.readOnly=false;doc.disabled=false;byId('fresh').disabled=false;current=null}}
+}
+</script>
+{% endblock %}

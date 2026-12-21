@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Research{% endblock %} · Legal RAG Assistant</title>
+<style>
+:root{--ink:#142f3a;--teal:#096958;--light:#e8f3ee;--muted:#52676f;--line:#d5dfda;--paper:#fff;--base:#f5f6f3}
+*{box-sizing:border-box}
+body{font:16px/1.5 "Segoe UI",Arial,sans-serif;color:var(--ink);margin:0;background:var(--base)}
+header{background:#102e3b;color:white}
+nav,main,footer{width:min(1180px,93%);margin:auto}
+nav,.brand,.row,.controls,.links,.actions{display:flex;align-items:center;gap:16px}
+nav,.row{justify-content:space-between}
+.brand{font-weight:650;font-size:18px;gap:10px}
+nav a{text-decoration:none;color:#d4e2e6;font-size:15px;padding:20px 2px 17px;border-bottom:3px solid transparent}
+nav a[aria-current],nav a:hover{color:white;border-color:#83dbc4}
+.links{gap:26px}
+main{padding:30px 0 0}
+h1,h2,h3,p,ul{margin:0}
+h1{font:normal clamp(31px,3.3vw,43px)/1.2 Georgia,serif;letter-spacing:-.7px;margin:4px 0 9px}
+h2{font-size:21px;font-weight:600;line-height:1.3}
+h3{font-size:17px;line-height:1.4}
+p,footer,small,.small{color:var(--muted)}
+footer{font-size:14px;margin:25px auto;padding:15px 0;border-top:1px solid var(--line)}
+a{color:var(--teal);font-weight:600;text-underline-offset:3px}
+small,.small{font-size:14px}
+.lede{max-width:840px}
+.caps{letter-spacing:1.6px;text-transform:uppercase;color:var(--teal);font-size:12px;font-weight:700}
+.columns{display:grid;grid-template-columns:minmax(330px,0.88fr) minmax(0,1.25fr);gap:22px;margin-top:24px;align-items:start}
+.panel{border:1px solid var(--line);border-radius:14px;background:white;box-shadow:0 3px 10px #213e3010;padding:23px;min-width:0;overflow-wrap:anywhere}
+input,select,button,textarea{font:inherit;color:inherit}
+input:not([type=checkbox]),select,textarea{border:1px solid #afbfbd;border-radius:8px;background:white;width:100%;padding:11px 13px;min-width:0}
+select{white-space:nowrap;text-overflow:ellipsis}
+textarea{resize:vertical;min-height:112px}
+input[type=checkbox]{height:18px;width:18px;flex:none;accent-color:var(--teal);margin:3px 0 0}
+label{font-size:15px;display:block;font-weight:600}
+label input,label select,label textarea{font-weight:400;margin-top:6px}
+button,.btn{font-weight:600;background:var(--teal);border:1px solid var(--teal);color:white;border-radius:8px;padding:10px 16px;text-decoration:none;white-space:nowrap;cursor:pointer;font-size:15px;display:inline-block}
+button:hover,.btn:hover{filter:brightness(.91)}
+button:disabled{opacity:.6;cursor:wait}
+.minor{background:white;border-color:var(--line);color:var(--teal)}
+.plain{border:0;background:none;color:var(--teal);font-size:14px;padding:5px}
+:focus-visible{outline:3px solid #61b49e;outline-offset:3px}
+.space{margin-top:16px}
+.option{display:flex;align-items:flex-start;gap:10px}
+.option small{display:block;font-weight:400;margin-top:3px}
+.primary{width:100%;padding:13px 16px;text-align:left;display:flex;justify-content:space-between}
+.example{display:flex;justify-content:space-between;align-items:center;gap:12px;background:white;border:1px solid var(--line);padding:15px;text-align:left;white-space:normal;width:100%;margin-top:12px;color:var(--ink)}
+.example:after{content:"↗";color:var(--teal);font-size:19px}
+.example small{display:block;color:var(--teal);font-size:12px;margin-bottom:2px}
+.example:hover{background:#f3faf7;filter:none}
+.hint{background:var(--light);padding:14px;color:var(--ink);border-radius:9px;margin:15px 0}
+.warn{color:#773807;background:#fff0db}
+hr{border:0;border-top:1px solid var(--line);margin:17px 0}
+.actions,.controls{gap:10px;flex-wrap:wrap}
+.controls>*{flex:1}
+.pill{padding:4px 10px;border-radius:14px;background:var(--light);color:#125b4c;font-size:13px;font-weight:600;white-space:nowrap}
+.pill.archived{background:#e8edf1;color:#445768}.pill.draft{background:#fff0db;color:#824704}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:22px 0}
+.stat{font-size:30px;line-height:1.3;font-variant-numeric:tabular-nums}
+.cards .panel{padding:15px 21px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}
+.span{grid-column:1/-1}
+details>summary{cursor:pointer;font-weight:600;color:var(--teal)}
+table{border-collapse:collapse;width:100%;font-size:15px;text-align:left}
+th{font-size:13px;color:var(--muted);font-weight:600}
+th,td{padding:14px 8px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:none}
+td small{display:block;margin-top:4px}
+td>a{text-decoration:none}td>a:hover{text-decoration:underline}
+.result{padding-top:18px;margin-top:17px;border-top:1px solid var(--line)}
+.result p{color:var(--ink);line-height:1.65;margin:8px 0 12px;white-space:pre-wrap}
+.result .actions a{font-size:14px;margin-right:6px}
+.info{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-top:18px}
+.page{white-space:pre-wrap;line-height:1.65;font-family:Georgia,serif;font-size:17px;overflow-wrap:anywhere}
+.viewer{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+img{max-width:100%;height:auto;display:block}
+[hidden]{display:none!important}
+@media(max-width:840px){.columns,.viewer{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,1fr);gap:8px}.panel{padding:17px}.cards .panel{padding:12px 14px}.hide{display:none}.links{gap:16px}.row{flex-wrap:wrap}nav{flex-wrap:wrap;padding-top:12px;gap:4px}nav a{padding:9px 0}main{padding-top:20px}.controls>*{flex-basis:100%}.fields{grid-template-columns:1fr}.actions>*{white-space:normal}.info{grid-template-columns:1fr}th,td{padding:10px 4px}}
+.links{flex-wrap:wrap}
+@media(max-width:470px){.links{gap:0 14px}.links a{font-size:14px}}
+</style>
+</head>
+<body>
+<header><nav><div class="brand">
+<svg width="29" height="29" viewBox="0 0 32 32" fill="none" stroke="#9ae2ca" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M16 3v24M5 8h22M10 28h12M7 8l-5 11h10L7 8m18 0-5 11h10L25 8M2 19q5 6 10 0m8 0q5 6 10 0"/></svg>
+Legal RAG Assistant</div>
+<div class="links"><a href="/" {% if request.path == '/' %}aria-current="page"{% endif %}>Research</a><a href="{% url 'cases' %}" {% if request.path == '/cases/' %}aria-current="page"{% endif %}>Case analysis</a><a href="/library/" {% if '/library/' in request.path %}aria-current="page"{% endif %}>Library</a><a href="/notes/">Family law notes</a></div></nav></header>
+<main>{% block main %}{% endblock %}</main>
+<footer>Local research tool for Indian law. Verify the original PDF, effective dates, amendments and later decisions before relying on any passage.</footer>
+</body></html>

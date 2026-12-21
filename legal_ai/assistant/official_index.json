@@ -1,0 +1,78 @@
+{
+  "model": "sentence-transformers/all-MiniLM-L6-v2",
+  "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+  "rows": 6751,
+  "checksum": "1221f4def207370e48562ed43dfbc8b626ade7b1366d81f1987e5b9c13123ffe",
+  "sources": {
+    "AS": {
+      "start": 0,
+      "count": 41,
+      "hash": "95a561e412393d462bb9e47337fc90d93000f55e61b113f5a8cb7055ecf28ab4aadd92709a907b850175c96135c2b017c652bd859feb8e3b265fed6b72491119"
+    },
+    "BNS": {
+      "start": 41,
+      "count": 698,
+      "hash": "58b69dc3f291f90875e677abd904bfc754d8f0f27b1352cea1a31ef907274b38bbc6d8849bac2530381a775d24634cb83856f1aaa991893250e66428f67631cd"
+    },
+    "BNSS": {
+      "start": 739,
+      "count": 1328,
+      "hash": "1a95d5ec35d4fe172802ffd36e0b152d5a4c09d1a0526850ae6539619c94babcad2b2bae10ecd66f5a6c8c1799ddd7702c62a98c3813fd5c9cfb923e59d117f1"
+    },
+    "BSA": {
+      "start": 2067,
+      "count": 308,
+      "hash": "fb47be43a6c1c84d0810a852fac4589b8ae35becbb093de53de6b210991ca336f2f8c0dd07bf68a53a0d74ed72ec9f854d4c626a3cc4a38891a04509cac10d50"
+    },
+    "COI": {
+      "start": 2375,
+      "count": 1498,
+      "hash": "41ae87d8775b7d1cab603c2aeea2fe20d702db787158225f19995a66dce16ca920988ed64ed21b2a360641298fdc8ad96f4c3148d478e0b85b3548777e526505"
+    },
+    "COPY": {
+      "start": 3873,
+      "count": 273,
+      "hash": "175393bf5b5a7b5563a9f243e14f66a2ff8c6e41285361829e93b7a5581728120d5f395d4337211a7d298fccd9de362d1acf31adabd1da196b14ca6a5163c615"
+    },
+    "CPC": {
+      "start": 4146,
+      "count": 1594,
+      "hash": "ec1c050d67b34cb05f54e867f774f7929481a94791858670799c63f92673ada5d7d8246cc4096608dbea535ac5b2a1b43b0f07a0d8ab1bc759e99918bdde664b"
+    },
+    "DV": {
+      "start": 5740,
+      "count": 76,
+      "hash": "2581a42bfcc07ee0d80bfba50ce36822305545e9f7bf03d7dd201954b94a1786ee5dd31a5bfe7c30c695fd771bea64c66dccbafc82a013dbdbeeb05d3c77c8f1"
+    },
+    "FCA": {
+      "start": 5816,
+      "count": 47,
+      "hash": "46eb19055ddb787722a753a747b5c39a4acd7abed72bae11bbcadbf0b076a266ed9efa99939ec979624925b0b57748d835a67a4ce33f62cefd35c8533986f7d3"
+    },
+    "HMA": {
+      "start": 5863,
+      "count": 77,
+      "hash": "f98f47302b0fc796316a9ffce768a734ce61d36a56fc0ba55003c867f037ca01926eb4e6983c061bb95d8bce8732478e5ad550cf917e4ea729408334a8ca6288"
+    },
+    "LIM": {
+      "start": 5940,
+      "count": 106,
+      "hash": "7b23c5c0d98b62c8218903c3e86085650e0eedb8ecc1ffa08b3977d5201fc89021d49ed9812bc454e4a21527b9560e5106ff460fb321fc95886d439f1c20f378"
+    },
+    "RN": {
+      "start": 6046,
+      "count": 188,
+      "hash": "681161a7114f804b09b4ecaba4c68321ffd0dc3ac02583fac455870dfd631b427ab6af6abbb4416c497c6d3736f391728fb6df57ec0a393b4f186997d82d2a93"
+    },
+    "SA": {
+      "start": 6234,
+      "count": 392,
+      "hash": "cf520c5dba28eb01ce14a65d5a0543a7fc269036cc7d6be2760a6afa76f4b3a610e3065cac28883cb75398848c3368873c59c443a6d4c3a2bc84564bca342217"
+    },
+    "SMA": {
+      "start": 6626,
+      "count": 125,
+      "hash": "9e47a7e65427ee9afb2ba051cef27a1547d22e1919b75cbc0d9abb17ac0f618ee61cc75ff9ef743ca55d69228d251e7d270724e7f521e6f7448e61e041bc8e07"
+    }
+  }
+}

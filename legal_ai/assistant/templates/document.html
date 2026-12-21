@@ -1,0 +1,46 @@
+{% extends "base_research.html" %}
+{% block title %}{{ d.title }}{% endblock %}
+{% block main %}
+<div class="row"><a href="/library/">← Library</a><span class="pill {{ d.status }}">{{ d.status|title }}</span></div>
+<h1 style="overflow-wrap:anywhere">{{ d.title }}</h1>
+<p>{{ d.issuer }} · {{ d.kind }} · {{ d.edition }} · {{ d.jurisdiction }} · {{ d.count }} pages</p>
+{% if d.citation %}<p>{{ d.citation }} · Check reporting restrictions and subsequent decisions.</p>{% endif %}
+{% if problem %}<div class="hint warn" role="alert">{{ problem }}</div>{% endif %}
+{% if event == 'duplicate' %}<p class="hint">This exact file is already in your library. No duplicate was added.</p>{% endif %}
+{% if d.url %}<p class="hint">Official PDF matched against the local source register. Check newer amendments and applicability. <a rel="noopener noreferrer" target="_blank" href="{{ d.url }}#page={{ p.page }}">Official PDF ↗</a></p>
+{% else %}<p class="hint">Local upload. Check your edition, source and extraction before use. No content from this file is sent to Groq.</p>{% endif %}
+{% if issues %}<div class="hint warn">{{ d.scans }} OCR pages · {{ d.missing }} unreadable pages.
+{% for row in issues %}<a href="?page={{ row.page }}#page">{{ row.page }} ({{ row.method }})</a> {% endfor %} </div>{% endif %}
+<div class="panel">
+<details {% if d.status == 'draft' %}open{% endif %}><summary>Review and manage this edition</summary>
+<p class="space small">SHA-256 · {{ d.digest }}</p>
+<form method="post" action="{% url 'change_edition' d.id %}">
+{% csrf_token %}
+<label class="option space"><input required type="checkbox" name="confirm" value="yes">
+{% if d.status == 'active' %}I confirm this action. Archiving removes search results and keeps the PDF for later restoration.
+{% else %}I checked this source, its edition, extracted pages and permission to use it locally. Activating a replacement archives the earlier edition.{% endif %}</label>
+<div class="actions space">
+{% if d.status == 'active' %}<button name="action" value="reindex">Rebuild index</button>
+{% else %}<button name="action" value="publish" {% if d.missing %}disabled{% endif %}>{% if d.status == 'draft' %}Approve and index{% else %}Restore and index{% endif %}</button>{% endif %}
+{% if d.status != 'archived' %}<button name="action" value="archive" class="minor">Archive</button>{% endif %}
+</div></form>
+<p class="small space">Recent changes (UTC)</p>
+{% for item in history %}<p class="small">{{ item.happened }} · {{ item.action }}</p>{% endfor %}
+{% if versions|length > 1 %}<div class="actions space">Editions {% for v in versions %}<a href="{% url 'edition' v.id %}">{{ v.edition }} ({{ v.status }})</a>{% endfor %}</div>{% endif %}
+</details>
+{% if not d.code and d.status == 'active' %}<hr><details><summary>Upload a replacement edition</summary>{% include "upload_fields.html" %}</details>{% endif %}
+</div>
+<div id="page" class="row" style="padding:22px 0 14px">
+<h2>Compare page {{ p.page }} of {{ d.count }}</h2>
+<form class="actions" method="get" action="#page">
+{% if p.page > 1 %}<a class="btn minor" href="?page={{ p.page|add:'-1' }}#page">Previous</a>{% endif %}
+<input aria-label="Page number" style="width:90px" name="page" type="number" min="1" max="{{ d.count }}" required value="{{ p.page }}">
+<button>Go</button>{% if p.page < d.count %}<a class="btn minor" href="?page={{ p.page|add:'1' }}#page">Next</a>{% endif %}
+</form></div>
+<div class="viewer">
+<div class="panel"><div class="row"><h3>Original PDF</h3><a href="{% url 'preview' d.id p.page %}" target="_blank" rel="noopener">Enlarge ↗</a></div>
+<img src="{% url 'preview' d.id p.page %}" alt="Rendered PDF page {{ p.page }}"></div>
+<div class="panel"><h3>Extracted text · {{ p.method|upper }}</h3><p class="small">Compare references, tables and footnotes with the image.</p>
+<div class="page space">{{ p.content }}</div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,16 @@
+<form action="{% url 'upload_pdf' %}" method="post" enctype="multipart/form-data" class="space" onsubmit="this.querySelector('button').disabled=true; this.querySelector('button').textContent='Reading PDF…'">
+{% csrf_token %}
+{% if d %}<input type="hidden" name="replaces" value="{{ d.id }}"><p class="small">Your current edition stays searchable until the replacement is approved.</p>{% endif %}
+<div class="fields">
+<label class="span">PDF file<input type="file" name="pdf" accept=".pdf,application/pdf" required></label>
+<label class="span">Title<input name="title" value="{{ d.title }}" maxlength="180" required></label>
+<label>Type<select name="kind">{% for k in kinds %}<option {% if k == d.kind %}selected{% endif %}>{{ k }}</option>{% endfor %}</select></label>
+<label>Edition or date<input name="edition" maxlength="50" placeholder="Year, date or edition" required></label>
+<label>Author, court or publisher<input name="issuer" value="{{ d.issuer }}" maxlength="140" required></label>
+<label>Practice area<input name="topic" value="{{ d.topic }}" placeholder="Family law" maxlength="90" required></label>
+<label class="span">Jurisdiction<input name="jurisdiction" value="{{ d.jurisdiction|default:'India' }}" maxlength="90" required></label>
+</div>
+<p class="small">Up to 32 MB and 1,000 pages per file, including at most 60 scanned pages. Scans use local English OCR. Text can contain recognition errors.</p>
+<label class="option space"><input type="checkbox" name="rights" value="yes" required>I am authorised to copy and index this PDF locally. It contains no confidential client material or restricted case records.</label>
+<button type="submit" class="space">Upload for review</button>
+</form>
