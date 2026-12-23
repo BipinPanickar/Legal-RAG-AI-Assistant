@@ -2,7 +2,7 @@
 {% block main %}
 <div class="caps">Indian law · {{ docs|length }} active document{{ docs|pluralize }}</div>
 <h1>Search the law and judgments</h1>
-<p class="lede">Ask a question in your own words or describe an incident. You can also look up an Act, section or judgment and check the original page.</p>
+<p class="lede">Describe your situation in your own words. Ask Groq for a plain-English explanation with references, or search the library yourself.</p>
 <div class="columns">
 <form id="form" class="panel" method="post" action="{% url 'find' %}" autocomplete="off">{% csrf_token %}
 <div class="row"><h2><label for="query" style="font-size:20px">Your question</label></h2><button type="reset" class="plain">Clear</button></div>
@@ -13,11 +13,20 @@
 </div>
 <textarea id="query" minlength="2" maxlength="1500" rows="4" required spellcheck="false" class="space" placeholder="What does Article 21 of the Constitution protect?"></textarea>
 <small>Leave out names and private details. Common Hindi, Marathi and Hinglish incident descriptions are supported. Responses are in English.</small>
-<label class="space">Search within<select id="doc"><option value="">All active documents</option>{% for d in docs %}<option value="{{ d.id }}">{{ d.title }} · {{ d.edition }}</option>{% endfor %}</select></label>
+<label class="space">Search within<select id="doc"><option value="">All active documents</option>{% for d in docs %}<option value="{{ d.id }}" {% if not d.code %}data-upload="yes"{% endif %}>{{ d.title }} · {{ d.edition }}</option>{% endfor %}</select></label>
+<div id="directAI">
+<button type="button" class="primary space" id="askDirect" style="width:100%"><span>Ask Groq</span><span aria-hidden="true">→</span></button>
+<small>Groq receives your question, visible earlier messages and excerpts from active official documents. API limits and charges may apply.</small>
+</div>
+<p class="small space" id="reviewUpload" hidden>To ask about this upload, open Ask AI and review permission to share its text.</p>
+<button type="button" id="goAsk" class="plain space">Open Ask AI for date, provider or upload options ↗</button>
 <hr>
-<label class="option"><input type="checkbox" id="semantic"><span>Rank by meaning<small>Search official texts by meaning and keywords. The first local search can take a few minutes.</small></span></label>
-<label class="option space"><input type="checkbox" id="ai"><span>Add a Groq AI summary<small>Only a verified constitutional or legislative passage can be sent. Questions, judgments and uploads stay local.</small></span></label>
-<button id="run" class="primary space" type="submit"><span>Search library</span><span aria-hidden="true">→</span></button>
+<label class="option"><input type="checkbox" id="semantic"><span>Rank by meaning<small>Also use the local model for official documents. The first search can take a few minutes.</small></span></label>
+<button id="run" class="minor space" style="width:100%" type="submit"><span>Search library</span><span aria-hidden="true">→</span></button>
+<small>Search this computer without sending your question to an AI provider.</small>
+<details class="space"><summary class="small">Optional passage summary</summary>
+<label class="option space"><input type="checkbox" id="ai"><span>Add a Groq AI summary<small>Only a verified constitutional or legislative passage can be sent with Search library. Questions, judgments and uploads stay local in this mode.</small></span></label>
+</details>
 <div class="space" id="followupRow" hidden>
   <button type="button" class="plain" id="continueQuery">Ask a follow-up</button>
   <small>Keep this question in the next search. Clear drops all context.</small>
@@ -35,6 +44,7 @@
 <p class="space small">Have a case summary? <a href="{% url 'cases' %}">Analyse a case</a></p>
 <p class="space small">Need another source? <a href="/library/">Manage your PDFs</a></p>
 </div><div id="out"></div></article></div>
+<form id="askDraft" hidden method="post" action="{% url 'ask_ai' %}">{% csrf_token %}<input type="hidden" name="draft"><input type="hidden" name="document"></form>
 <template id="incidentHelp">
   <div class="safety">{% include "incident_help.html" %}</div>
   <h3 class="space">What to clarify</h3>
@@ -45,6 +55,7 @@
     <small>Your description stays on this PC. Leave out names and private details.</small>
   </form>
 </template>
+{% include "document_reply.html" %}
 <script>
 const byId=id=>document.getElementById(id);
 const form=byId('form'),out=byId('out'),query=byId('query'),doc=byId('doc'),run=byId('run');
@@ -65,8 +76,13 @@ byId('continueQuery').onclick=()=>{
   context(submitted);query.value='';clearResult();query.focus();
 };
 byId('fresh').onclick=()=>{context('');clearResult();query.focus()};
-doc.onchange=()=>{context('');submitted='';clearResult()};
-for(const b of document.querySelectorAll('.example'))b.onclick=()=>{context('');doc.value='';query.value=b.querySelector('span span').textContent;query.focus()};
+function scopeChanged(){
+ const uploaded=doc.selectedOptions[0]?.dataset.upload==='yes';
+ byId('directAI').hidden=uploaded;byId('reviewUpload').hidden=!uploaded;
+}
+doc.onchange=()=>{context('');submitted='';clearResult();scopeChanged()};
+scopeChanged();window.addEventListener('pageshow',scopeChanged);
+for(const b of document.querySelectorAll('.example'))b.onclick=()=>{context('');doc.value='';scopeChanged();query.value=b.querySelector('span span').textContent;query.focus()};
 function put(parent,tag,txt,cls=''){const el=document.createElement(tag);el.textContent=txt;el.className=cls;parent.append(el);return el}
 function show(d){
  out.replaceChildren();
@@ -152,22 +168,44 @@ function show(d){
    }
  });
 }
-form.onreset=()=>{current?.abort();current=null;submitted='';context('');doc.disabled=false;byId('fresh').disabled=false;out.replaceChildren();byId('examples').hidden=false;run.disabled=false;query.readOnly=false;query.focus()};
+byId('goAsk').onclick=()=>{
+ const draft=byId('askDraft');
+ draft.elements.namedItem('draft').value=prior?prior+'\n'+query.value:query.value;
+ draft.elements.namedItem('document').value=doc.value;
+ draft.submit();
+};
+function working(active){
+ run.disabled=active;query.readOnly=active;doc.disabled=active;
+ for(const id of ['fresh','goAsk','askDirect','semantic','ai'])byId(id).disabled=active;
+ form.setAttribute('aria-busy',String(active));
+}
+form.onreset=()=>{current?.abort();current=null;submitted='';context('');working(false);clearResult();queueMicrotask(scopeChanged);query.focus()};
 query.addEventListener('input',clearResult);
-form.onsubmit=async e=>{
- e.preventDefault();if(run.disabled)return;
+form.onsubmit=e=>{e.preventDefault();search(false)};
+byId('askDirect').onclick=()=>search(true);
+async function search(useModel){
+ if(current||!form.reportValidity()||(useModel&&doc.selectedOptions[0]?.dataset.upload==='yes'))return;
  submitted=prior?prior+'\n'+query.value.trim():query.value.trim();
- const c=new AbortController();current=c;run.disabled=true;query.readOnly=true;
- doc.disabled=true;byId('fresh').disabled=true;followupRow.hidden=true;
- byId('examples').hidden=true;out.textContent=byId('semantic').checked?'Loading the local model and ranking passages…':'Searching the library…';
+ const c=new AbortController();current=c;working(true);followupRow.hidden=true;
+ byId('examples').hidden=true;
+ out.textContent=useModel?'Reading your question and checking the documents…':byId('semantic').checked?'Loading the local model and ranking passages…':'Searching the library…';
  if(window.innerWidth<841)byId('results').scrollIntoView({block:'nearest'});
  const timer=setTimeout(()=>c.abort(),240000);
  try{
- const response=await fetch(form.action,{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':form.elements.csrfmiddlewaretoken.value},
- body:JSON.stringify({query:submitted,document:doc.value?Number(doc.value):null,use_ai:byId('ai').checked,use_semantic:byId('semantic').checked}),signal:c.signal});
- const data=await response.json();if(c===current)show(data);
- }catch{if(c===current)show({answer:'Please refresh the page and try again with optional settings off.'})}
- finally{clearTimeout(timer);if(current===c){run.disabled=false;query.readOnly=false;doc.disabled=false;byId('fresh').disabled=false;current=null}}
+ const params=useModel?
+   {question:query.value.trim(),prior,provider:'groq',send:true,document:doc.value?Number(doc.value):null,semantic:byId('semantic').checked}:
+   {query:submitted,document:doc.value?Number(doc.value):null,use_ai:byId('ai').checked,use_semantic:byId('semantic').checked};
+ const response=await fetch(useModel?"{% url 'document_answer' %}":form.action,{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':form.elements.csrfmiddlewaretoken.value},
+ body:JSON.stringify(params),signal:c.signal});
+ const data=await response.json();
+ if(c!==current)return;
+ if(useModel){
+   const follow=renderDocumentReply(out,data);
+   if(data.clarification&&submitted.length+data.clarification.length+18<=1390)submitted+='\nYou asked me: '+data.clarification;
+   followupRow.hidden=!follow||submitted.length>1390;
+ }else show(data);
+ }catch{if(c===current)out.textContent='I could not finish this search. Check the local server and try again. Your question is still here.'}
+ finally{clearTimeout(timer);if(current===c){working(false);current=null}}
 }
 </script>
 {% endblock %}

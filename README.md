@@ -9,7 +9,7 @@ Searching a statute by everyday language can miss the relevant provision. This s
 1. **Ingest** approved PDFs through the local library or import a verified release. PDFium extracts page text in a separate process. Windows OCR can help with scans. LangChain splits text into overlapping search fragments with page references.
 2. **Store** originals, extracted pages, revisions and fragments in a dedicated SQLite library. Django uses a separate application database.
 3. **Retrieve** by provision or by SQLite FTS5 and BM25. Optional MiniLM vectors and a cross-encoder refine relevance. The notes catalogue has its own FAISS index and optional scikit-learn topic classifier.
-4. **Present** excerpts, page links and selected reviewed explanations. Case Analysis uses a LangGraph workflow. Optional local models and Groq have different roles and privacy boundaries, described below. Local research works without a provider key.
+4. **Present** excerpts, page links and selected reviewed explanations. Case Analysis uses a LangGraph workflow. Optional local models, Groq and OpenAI have different roles and privacy boundaries, described below. Local research works without a provider key.
 
 ## License and publication limits
 
@@ -32,21 +32,21 @@ if (!(Test-Path .env)) { Copy-Item .env.example .env }
 & $python legal_ai/manage.py runserver 127.0.0.1:8000 --noreload
 ```
 
-Open [Research](http://127.0.0.1:8000/). Keep Groq and admin disabled for offline use. Set a unique local DJANGO_SECRET_KEY in .env. Start with a permitted, non-sensitive PDF or follow [Source release](#source-release) to populate official search. Edition-specific answers need the matching PDFs. See [Publication notes](PUBLICATION.md) for exclusions and attribution.
+Open [Research](http://127.0.0.1:8000/). Keep external AI providers and admin disabled for offline use. Set a unique local DJANGO_SECRET_KEY in .env. Start with a permitted, non-sensitive PDF or follow [Source release](#source-release) to populate official search. Edition-specific answers need the matching PDFs. See [Publication notes](PUBLICATION.md) for exclusions and attribution.
 
 ## Evaluation and testing
 
-Run the [local checks](#local-checks) from the repository root. For the 42 tests verified without project data or weights, run the following command. The broader suite covers language interpretation, retrieval boundaries, citations, privacy and provider fallbacks. Some tests depend on local assets. The optional topic evaluation uses five-fold cross-validation on a private CSV and reports abstentions separately. It cannot measure the correctness of legal conclusions.
+Run the [local checks](#local-checks) from the repository root. For the 65 tests verified without project data or weights, run the following command. The broader suite covers language interpretation, retrieval boundaries, citations, privacy and provider fallbacks. Some tests depend on local assets. The optional topic evaluation uses five-fold cross-validation on a private CSV and reports abstentions separately. It cannot measure the correctness of legal conclusions.
 
 ```powershell
-& $python legal_ai/manage.py test assistant.tests.Privacy assistant.tests.Web assistant.tests.Summaries assistant.test_knowledge --noinput
+& $python legal_ai/manage.py test assistant.tests.Privacy assistant.tests.Web assistant.tests.Summaries assistant.test_knowledge assistant.test_document_answers.Integrity assistant.test_document_answers.Upload assistant.test_conversation.Evidence --noinput
 ```
 
 The full suite below requires the installed official release, local models, indexes and the original classifier CSV. Expect failures in a source-only checkout.
 
 ## Known limitations
 
-Coverage is selective and frozen by edition. English OCR, ranking, incident interpretation and generated summaries can all be wrong. Search does not check subsequent treatment. The app lacks multi-user isolation and encrypted storage. Never enter confidential or identifying information. Enabling Groq can transmit selected content and incur charges.
+Coverage is selective and frozen by edition. English OCR, ranking, incident interpretation and generated summaries can all be wrong. Search does not check subsequent treatment. The app lacks multi-user isolation and encrypted storage. Never enter confidential or identifying information. Using an external AI provider can transmit selected content and incur charges.
 
 ## Start
 
@@ -58,12 +58,31 @@ Double-click **Start Legal Assistant.cmd** and open [Research](http://127.0.0.1:
 
 Only run one instance. Keep it on 127.0.0.1. This development app has no per-user authentication or encrypted storage. Anyone with access to this local server can view and manage its entire library. Use a trusted workstation. Do not upload privileged files, restricted judgments, client records or books without appropriate permission.
 
+## Ask AI
+
+On [Research](http://127.0.0.1:8000/), type an anonymised situation and click **Ask Groq** for a direct explanation. **Search library** keeps the question on the computer. Use [Ask AI](http://127.0.0.1:8000/ask-ai/) to choose a different provider, include an incident date or review sharing an uploaded document. Both AI screens use the same process for a question about a provision, a judgment or an anonymised event. Research and Case Analysis can copy a question to this screen for review. The document viewer can preselect its active edition. Opening the screen does not send a question to a model.
+
+1. Select all active official editions or choose a single active document. For example, ask “What does Article 21 of the Constitution protect?” For a specific PDF, select it and ask “What does PDF page 3 say about this issue?” Include the date of an incident if known.
+2. **Search locally** shows matching text without contacting either provider. Exact headings, local topic references and BM25 are available. The optional meaning search uses local MiniLM for official documents.
+3. For an AI explanation, check the text and selected provider before clicking **Ask Groq** or **Ask OpenAI**. A separate checkbox is required on every request that shares text from a locally uploaded edition. Uploads are excluded from all-official searches.
+4. Open the reference below a paragraph for its supporting quotation and page link. **All retrieved passages** shows the longer extracts. **Ask a follow-up** includes the earlier messages shown on screen, including any request for clarification. Review that context before sending. **Start over** clears the form.
+
+### Provider setup and privacy
+
+Configure either `GROQ_API_KEY` (Groq, `openai/gpt-oss-120b`) or `OPENAI_API_KEY` (OpenAI, `gpt-4.1-mini`) in your private `.env` and restart the app after changing keys. A key makes a provider selectable. It does not guarantee quota or access. No new provider or key is needed for local search.
+
+Each AI submission can make up to two requests to the chosen provider. For an open question the model first suggests search terms or asks for a missing fact. Exact section and page lookups can skip that step. The search step sends the question, the displayed earlier messages, any incident date and the available official document names or a generic upload label. The app searches locally within the chosen scope. The answer step sends the question context and numbered extracts with their reference labels. The model explains the findings and selects supporting lines. The server copies the quoted text directly from the selected passages and checks that the source is still active. It does not verify the full meaning of the generated explanation. A local preview can differ from the AI selection. No whole PDF file is uploaded, but the extracts can include most or all of a short document. API charges and provider data-handling policies may apply. Never use confidential information. The automatic contact and identifier checks are incomplete. Obtain permission and anonymise material first. The app does not store a conversation history or silently retry with another provider.
+
+### Interpreting a response
+
+The app checks quotations against stored page text, checks the active source and links to the local PDF page. These checks cannot prove every interpretation. A partial answer may omit important conditions or exceptions. A request can return only passages when the model is unavailable, the evidence is weak or a quotation fails verification. Inspect the actual PDF for extraction errors, current applicability and later changes. A question about a long PDF uses a selection of passages and cannot guarantee complete coverage. For structured incident checks use **Case analysis**. No generated answer establishes guilt or predicts punishment.
+
 ## Research
 
 - **Research** searches active PDFs. Try "Article 21", "Section 13B HMA", "Section 173 BNSS", "Rajnesh v Neha disclosure of assets and liabilities" or a distinctive phrase. Specify the Act with a section number. To compare provisions, search them separately. Select a document to narrow the search.
 - Select **Compare original page** to view a rendered PDF page next to its extraction, change pages or enlarge the image. Document dates refer to editions or decisions. A page number counts PDF pages including front matter.
 - **Rank by meaning** combines independent keyword and meaning searches across official sources. When the scope includes personal uploads, the separate search for local documents uses a text shortlist. Exact provision lookups bypass reranking. The first model load can take a few minutes. Search falls back to keywords if the model is unavailable.
-- **Add a Groq AI summary** is optional. It requires an internet connection, a valid key and quota. Only an eligible top passage from an official Act or Constitution can go to Groq on this screen. Your query, judgments and local uploads are excluded. The selected topic may be apparent to the provider. A validation or provider error leaves local results available.
+- **Optional passage summary** applies to Search library only. **Add a Groq AI summary** is optional. It requires an internet connection, a valid key and quota. For this summary, only a top passage from an eligible Act or the Constitution goes to Groq. The separate Ask Groq button uses the question and selected text as described above. With this summary option, your query, judgments and local uploads are excluded. The selected topic may be apparent to the provider. A validation or provider error leaves local results available.
 - **Family law notes** preserves the previous 21 curated summaries, optional topic prediction and separate AI summary of a public note. This independent set does not track PDF archive status. Its topic score is not a measure of legal accuracy.
 
 ### Everyday questions
@@ -85,7 +104,7 @@ Use **Continue in Case Analysis** to pass an incident to the local case form. Th
 
 ### Phase 5 · Check context and sources
 
-After a search, **Ask a follow-up** keeps the earlier wording visible and sends both parts together to this local server. Use **Drop earlier context** or **Clear** to start a different question. The text stays in the open page. There is no saved conversation, cloud chat or automatic memory across tabs. Avoid identifying details. Each combined search must fit within 1,500 characters.
+After a search, **Ask a follow-up** keeps the earlier wording visible and sends both parts together to this local server. Use **Drop earlier context** or **Clear** to start a different question. **Ask Groq** sends the visible question and earlier context to Groq. The application keeps no saved conversation or automatic memory across tabs. Avoid identifying details. Each combined search must fit within 1,500 characters.
 
 Try these examples with **All active documents** selected.
 
@@ -160,7 +179,7 @@ The LangGraph workflow screens facts and checks potential provisions before a se
 
 The official index contains 6,751 passages from the 14 installed official documents. SQLite FTS5 ranks keyword matches with BM25. Independently, MiniLM encodes meaning and FAISS searches the official vectors. For case search, comparisons to generic events, headings and plain-language terms help rank candidates. Qwen can choose one of ten broad topics to refine an existing search. The cross-encoder compares up to 18 candidates with the report. Up to five matches can appear. Similarity and ranking thresholds are engineering choices. The models have no authority to add a punishment, fill in missing facts or change the official text.
 
-Case Analysis keeps the summary in the current request. External model calls, tracing, case history and storing user vectors are disabled on this path. The optional Groq features on other screens remain separate. Local processing still requires a trusted device.
+Case Analysis keeps the summary in the current request. External model calls, tracing, case history and storing user vectors are disabled on this path. The optional AI providers on other screens remain separate. Local processing still requires a trusted device.
 
 ### Accuracy update
 
@@ -211,7 +230,7 @@ For a fresh database, download the source URLs in the manifest as CODE.pdf and r
 
 The dashboard uses Django, PDFium in a separate process, LangChain's recursive text splitter, SQLite FTS5 with BM25 and optional Hugging Face reranking. It matches statutory headings where possible, otherwise use a text query. The splitter retains page references and corrects a few misread superscripts in the search index. Full page extraction remains unchanged. Tables, footnotes and judgments can be imperfectly segmented. Matches are excerpts, not complete provisions. A judgment may quote earlier decisions, dissenting views or arguments. Read the complete reasoning and final order.
 
-The legacy notes use a separate FAISS cache and calibrated SVM fitted locally. The original files in data, db.sqlite3 and retired pickle indexes are excluded from PDF ingestion. The live model defaults to openai/gpt-oss-20b. The existing .env is private. The two search endpoints use CSRF-protected POST with JSON. The library page handles PDF uploads by multipart POST. No user-supplied URLs are fetched.
+The legacy notes use a separate FAISS cache and calibrated SVM fitted locally. The original files in data, db.sqlite3 and retired pickle indexes are excluded from PDF ingestion. The legacy Groq summary defaults to openai/gpt-oss-20b. Ask AI uses the separate provider choices above. The existing .env is private. The search endpoints use CSRF-protected POST with JSON. The library page handles PDF uploads by multipart POST. No user-supplied URLs are fetched.
 
 ## Local checks
 

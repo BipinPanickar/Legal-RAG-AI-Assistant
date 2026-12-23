@@ -86,7 +86,7 @@ img{max-width:100%;height:auto;display:block}
 <header><nav><div class="brand">
 <svg width="29" height="29" viewBox="0 0 32 32" fill="none" stroke="#9ae2ca" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M16 3v24M5 8h22M10 28h12M7 8l-5 11h10L7 8m18 0-5 11h10L25 8M2 19q5 6 10 0m8 0q5 6 10 0"/></svg>
 Legal RAG Assistant</div>
-<div class="links"><a href="/" {% if request.path == '/' %}aria-current="page"{% endif %}>Research</a><a href="{% url 'cases' %}" {% if request.path == '/cases/' %}aria-current="page"{% endif %}>Case analysis</a><a href="/library/" {% if '/library/' in request.path %}aria-current="page"{% endif %}>Library</a><a href="/notes/">Family law notes</a></div></nav></header>
+<div class="links"><a href="/" {% if request.path == '/' %}aria-current="page"{% endif %}>Research</a><a href="{% url 'ask_ai' %}" {% if request.path == '/ask-ai/' %}aria-current="page"{% endif %}>Ask AI</a><a href="{% url 'cases' %}" {% if request.path == '/cases/' %}aria-current="page"{% endif %}>Case analysis</a><a href="/library/" {% if '/library/' in request.path %}aria-current="page"{% endif %}>Library</a><a href="/notes/">Family law notes</a></div></nav></header>
 <main>{% block main %}{% endblock %}</main>
 <footer>Local research tool for Indian law. Verify the original PDF, effective dates, amendments and later decisions before relying on any passage.</footer>
 </body></html>

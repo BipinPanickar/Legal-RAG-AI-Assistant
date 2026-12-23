@@ -8,9 +8,10 @@
 {% if problem %}<div class="hint warn" role="alert">{{ problem }}</div>{% endif %}
 {% if event == 'duplicate' %}<p class="hint">This exact file is already in your library. No duplicate was added.</p>{% endif %}
 {% if d.url %}<p class="hint">Official PDF matched against the local source register. Check newer amendments and applicability. <a rel="noopener noreferrer" target="_blank" href="{{ d.url }}#page={{ p.page }}">Official PDF ↗</a></p>
-{% else %}<p class="hint">Local upload. Check your edition, source and extraction before use. No content from this file is sent to Groq.</p>{% endif %}
+{% else %}<p class="hint">Local upload. Check your edition, source and extraction before use. Excerpts stay local unless you explicitly share them in Ask AI.</p>{% endif %}
 {% if issues %}<div class="hint warn">{{ d.scans }} OCR pages · {{ d.missing }} unreadable pages.
 {% for row in issues %}<a href="?page={{ row.page }}#page">{{ row.page }} ({{ row.method }})</a> {% endfor %} </div>{% endif %}
+{% if d.status == 'active' %}<div class="actions space" style="margin-bottom:16px"><a href="{% url 'ask_ai' %}?doc={{ d.id }}" class="btn">Ask about this document</a></div>{% endif %}
 <div class="panel">
 <details {% if d.status == 'draft' %}open{% endif %}><summary>Review and manage this edition</summary>
 <p class="space small">SHA-256 · {{ d.digest }}</p>

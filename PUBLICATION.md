@@ -1,6 +1,6 @@
 # Publication review
 
-The 94 audited files below plus [LICENSE](LICENSE) make up this 95-file source-only release. Local data, weights and generated indexes are excluded.
+This source-only release includes 102 files, including the [MIT licence](LICENSE). Local data, weights and generated indexes are excluded.
 
 ## Rights and attribution
 
@@ -8,21 +8,26 @@ The 94 audited files below plus [LICENSE](LICENSE) make up this 95-file source-o
 - No redistribution grant was established for the CSVs, local legal texts or archived material. Keep them private. The optional classifier expects legal_ai/assistant/data/legal_dataset.csv with text and label columns. The original tests assume 53 distinct examples per class across Civil, Criminal, Corporate and Family. A replacement dataset changes evaluation results.
 - The [manifest](legal_ai/assistant/sources.json) credits India Code, the Legislative Department and the Supreme Court of India. It supplies links and verification metadata. No official PDFs or extracted library are bundled. The [Supreme Court policy](https://www.sci.gov.in/website-policies/) requires prominent credit, restricts context and excludes third-party material. Check each document and applicable restrictions before reuse. India Code redistribution permission for this collection remains unverified.
 - [Dependencies](requirements.txt) are installed separately. Django, LangGraph, LangChain, pypdfium2/PDFium, Pillow, Windows Runtime OCR, NumPy, SciPy, scikit-learn, FAISS, PyTorch, Hugging Face libraries and the Groq SDK retain their respective terms. Review upstream notices before distributing binaries or environments.
-- Optional models are [MiniLM](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2), [MS MARCO cross-encoder](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2) and [Qwen2.5](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct). Review each model card and license before obtaining weights. The optional hosted model is OpenAI gpt-oss-20b via Groq. No weights or provider credentials are included.
+- Optional models are [MiniLM](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2), [MS MARCO cross-encoder](https://huggingface.co/cross-encoder/ms-marco-MiniLM-L6-v2) and [Qwen2.5](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct). Review each model card and license before obtaining weights. The optional hosted choices for document answers are gpt-oss-120b via Groq and gpt-4.1-mini via OpenAI. The legacy Groq summary defaults to gpt-oss-20b. The AI buttons send the displayed question context and selected extracts to the chosen provider. Use only permitted, anonymised text. No weights or provider credentials are included.
 - The JSON files describe release metadata, page checksums, model digests and index layout. Numeric vectors and learned parameters stay local.
 
-## Offline verification
+## Conversational search verification
+
+The installed Windows project passed 225 tests with its local data and models. The source-only copy passed all 65 tests in the README subset without private documents, training data or provider credentials. These runs share tests. They do not measure legal accuracy. Hosted replies can miss facts, and a quotation can be authentic even when the interpretation is wrong. Check the linked page and current law before using the result.
+
+## Initial release verification (before conversational search)
 
 On Windows with CPython 3.9.18, installed versions satisfied the pinned requirements and pip check passed. Django checks passed. The local suite passed all 181 tests. In a temporary source copy with no project assets, the README subset passed all 42 tests. The full run in that copy reported 143 tests, 16 failures and 10 errors, including class setup failures. Missing library, model, retrieval and topic fixtures affect the results. A fresh package installation was not tested.
 
 A pattern scan found no confirmed embedded credentials in the proposed files. This does not guarantee absence of secrets. The local .env stays excluded. Review the actual staged diff and any separate repository history before publication.
 
-## Exact source snapshot (94 files)
+## Exact source snapshot (102 files)
 
 ```text
 .env.example
 .gitignore
 Helpers/config.py
+LICENSE
 PUBLICATION.md
 README.md
 Start Legal Assistant.cmd
@@ -35,6 +40,7 @@ frontend/app.py
 legal_ai/assistant/__init__.py
 legal_ai/assistant/admin.py
 legal_ai/assistant/answer_pages.json
+legal_ai/assistant/answer_search.py
 legal_ai/assistant/case_analysis.py
 legal_ai/assistant/case_classifier.py
 legal_ai/assistant/case_discovery.py
@@ -46,8 +52,10 @@ legal_ai/assistant/case_semantics.py
 legal_ai/assistant/case_views.py
 legal_ai/assistant/config.py
 legal_ai/assistant/contact_review.py
+legal_ai/assistant/document_answers.py
 legal_ai/assistant/event_review.py
 legal_ai/assistant/generation.py
+legal_ai/assistant/grounded_ai.py
 legal_ai/assistant/hybrid.py
 legal_ai/assistant/incident_evidence.py
 legal_ai/assistant/incident_help.py
@@ -79,12 +87,14 @@ legal_ai/assistant/research_scope.py
 legal_ai/assistant/retrieval.py
 legal_ai/assistant/short_answers.py
 legal_ai/assistant/sources.json
+legal_ai/assistant/templates/ask_ai.html
 legal_ai/assistant/templates/assistant/chat.html
 legal_ai/assistant/templates/assistant/creminal.html
 legal_ai/assistant/templates/base_research.html
 legal_ai/assistant/templates/case_refs.html
 legal_ai/assistant/templates/cases.html
 legal_ai/assistant/templates/document.html
+legal_ai/assistant/templates/document_reply.html
 legal_ai/assistant/templates/incident_help.html
 legal_ai/assistant/templates/index.html
 legal_ai/assistant/templates/knowledge.html
@@ -94,6 +104,8 @@ legal_ai/assistant/test_accuracy.py
 legal_ai/assistant/test_case_semantics.py
 legal_ai/assistant/test_cases.py
 legal_ai/assistant/test_contact_review.py
+legal_ai/assistant/test_conversation.py
+legal_ai/assistant/test_document_answers.py
 legal_ai/assistant/test_incident_help.py
 legal_ai/assistant/test_knowledge.py
 legal_ai/assistant/test_phase5.py

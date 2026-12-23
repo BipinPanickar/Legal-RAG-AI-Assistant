@@ -1,0 +1,64 @@
+<style>
+.document-reply .label{font-size:12px;letter-spacing:.85px;color:var(--teal);text-transform:uppercase;font-weight:650}
+.document-reply h2{font:normal 28px/1.23 Georgia,serif;margin:9px 0 15px}
+.document-reply .response{font-size:17px;line-height:1.6;margin-top:16px;color:var(--ink)}
+.document-reply .evidence{margin:5px 0 14px}
+.document-reply summary{cursor:pointer;font-size:14px;color:var(--teal);font-weight:600;line-height:1.5}
+.document-reply summary:hover{text-decoration:underline}
+.document-reply .evidence[open],.document-reply .passage{padding:11px 14px;background:#f5f8f6;border-radius:9px}
+.document-reply blockquote{margin:11px 0;padding:0 12px;border-left:3px solid #8dbfac;font-family:Georgia,serif;font-size:17px;line-height:1.52}
+.document-reply .actions{flex-wrap:wrap;gap:12px;margin:12px 0 4px;font-size:14px}
+.document-reply .notice{background:#fff6e9;padding:11px 14px;border-radius:8px;color:#77472f;margin:10px 0}
+.document-reply .passage{margin-top:10px}
+.document-reply .passage p{margin-top:10px}
+.document-reply .question{background:#ecf6f3;padding:15px;border-radius:9px;margin:15px 0;font-weight:550}
+</style>
+<script>
+function renderDocumentReply(container,data){
+ const add=(parent,tag,text,cls='')=>{
+   const el=document.createElement(tag);el.textContent=text;el.className=cls;parent.append(el);return el;
+ };
+ const ref=s=>(s.code||s.title)+(s.label?' · '+s.label:'')+' · PDF page '+s.page;
+ function links(parent,s){
+   const row=add(parent,'div','','actions');
+   function link(label,url){
+     const a=add(row,'a',label+' ↗');a.href=url;a.target='_blank';a.rel='noopener noreferrer';
+   }
+   link('Read page '+s.page,'/library/'+s.doc+'/?page='+s.page+'#page');
+   if(s.url && ['https://indiacode.gov.in','https://api.sci.gov.in'].includes(new URL(s.url).origin)){
+      link('Official PDF',s.url);
+   }
+   add(parent,'p',s.title+' · '+s.edition,'small');
+ }
+ container.replaceChildren();
+ const result=add(container,'div','','document-reply');
+ if(data.error){add(result,'h2','Check your question');add(result,'p',data.error,'notice');return false}
+ const good=data.points.length>0;
+ add(result,'div',data.provider?data.provider+' · From your library':'Local library','label');
+ const heading=good?(data.status==='partial'?'What I could confirm':'In simple words'):
+   data.clarification?'One detail would help':data.status==='insufficient'?'More evidence needed':'Passages to review';
+ add(result,'h2',heading);
+ if(data.notice)add(result,'p',data.notice,'notice');
+ if(data.warning)add(result,'p',data.warning,'notice');
+ for(const p of data.points){
+   const hit=data.sources[p.source-1];
+   add(result,'p',p.statement,'response');
+   const proof=add(result,'details','','evidence');
+   add(proof,'summary',ref(hit));
+   add(proof,'blockquote',p.quote);
+   links(proof,hit);
+ }
+ if(data.clarification)add(result,'p',data.clarification,'question');
+ if(good)add(result,'p','Open a reference to read the exact words. The explanation can miss important conditions. Check the full page and applicable edition before relying on it.','small space');
+ if(data.sources.length){
+   const extra=add(result,'details','','passage');
+   add(extra,'summary','All retrieved passages ('+data.sources.length+')');
+   extra.open=!good&&!data.clarification&&data.status==='passages';
+   for(const s of data.sources){
+     const item=add(extra,'details','','space');
+     add(item,'summary',ref(s));add(item,'p',s.text);links(item,s);item.open=extra.open&&s.id===1;
+   }
+ }
+ return good||!!data.clarification;
+}
+</script>

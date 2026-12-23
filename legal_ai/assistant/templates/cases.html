@@ -61,6 +61,8 @@
 <button class="primary space" type="submit"><span id="submitText">{% if report %}Update analysis{% else %}Analyse case{% endif %}</span><span aria-hidden="true">→</span></button>
 <div class="case-loader small" id="loading" role="status" hidden>Reading the account and checking official pages. The first local search can take a few minutes.</div>
 <small>The search runs locally. Changing the summary resets your answers. Only selected offences have a checked punishment clause.</small>
+<button class="minor space" type="submit" formaction="{% url 'ask_ai' %}" formnovalidate style="width:100%">Open summary in Ask AI</button>
+<small>Review the text there first. Only the summary and date are copied. Nothing is sent to a provider yet.</small>
 <details class="space small"><summary>What is covered?</summary>
 <p class="space">The criminal search covers the 358 BNS section openings. Search results are suggestions for reading. Only selected adult incidents under the central BNS from 1 July 2024 have punishment checks. Hurt, assault, restraint, confinement, theft, snatching and intimidation. Following and physical contact have a separate guided check with research links only. Also selected domestic violence remedies, Hindu marriage matters and basic civil jurisdiction.</p>
 <p class="space">The model looks for similar ways of describing an incident. Separate checks look for supporting facts, ask about missing details and verify the legal pages. Complex accounts, state variations, IPC matters, child cases and special offences need independent review.</p></details>

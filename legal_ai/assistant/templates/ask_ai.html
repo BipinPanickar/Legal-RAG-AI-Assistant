@@ -1,0 +1,125 @@
+{% extends "base_research.html" %}
+{% block title %}Ask AI{% endblock %}
+{% block main %}
+<style>
+.qa .row{flex-wrap:wrap;gap:6px}
+.qa textarea{min-height:155px}
+.qa .right{min-height:300px}
+.qa .choice{display:flex;flex-direction:column;gap:5px;align-items:stretch}
+.qa .choice button{white-space:normal}
+.qa .back{white-space:pre-wrap;max-height:130px;overflow:auto}
+.qa .line{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.qa .line>*{min-width:0}
+.qa .example{text-align:left;white-space:normal}
+.qa .intro{display:grid;gap:11px;margin:20px 0}
+.qa .intro strong{color:var(--ink)}
+.qa .right h2{font:normal 27px/1.25 Georgia,serif}
+@media(max-width:500px){.qa .line{grid-template-columns:1fr}}
+</style>
+<div class="caps">Document research · Indian law</div>
+<h1>Ask your legal library</h1>
+<p class="lede">Tell me what happened or ask about a document. I’ll look for the relevant text and explain it in everyday English. You can open each reference to check my answer.</p>
+<div class="columns qa">
+<form method="post" action="{% url 'document_answer' %}" class="panel" id="askForm" autocomplete="off">
+{% csrf_token %}
+<div class="row"><h2><label for="question" style="font-size:20px">Your question</label></h2>
+<button type="button" class="plain" id="clearAll">Start over</button></div>
+<div class="detail" id="contextBox" hidden>
+<div class="row"><b class="small">Earlier messages included</b><button type="button" class="plain" id="removeContext">Remove</button></div>
+<p class="back small" id="prior"></p></div>
+<textarea id="question" class="space" required minlength="3" maxlength="2400" rows="6" spellcheck="false" placeholder="What does the law say if a police station refuses to record my complaint?">{{ draft }}</textarea>
+<small>Use fictional or anonymised details. Leave out names, contact information and confidential material.</small>
+<label class="space">Search within
+<select id="document"><option value="">All active official documents</option>
+{% for d in docs %}<option value="{{ d.id }}" data-share="{% if not d.code %}{{ d.digest }}{% endif %}" {% if selected == d.id|stringformat:"s" %}selected{% endif %}>{{ d.title }} · {{ d.edition }}{% if not d.code %} · Upload{% endif %}</option>{% endfor %}
+</select></label>
+<div class="line space"><label>Incident date <small>(optional)</small><input type="date" id="when" value="{{ date }}"></label>
+<label>AI provider<select id="provider"><option value="groq" {% if not groq %}disabled{% endif %}>Groq{% if not groq %} · No key{% endif %}</option><option value="openai" {% if not openai %}disabled{% endif %}>OpenAI{% if not openai %} · No key{% endif %}</option></select></label></div>
+<label class="option space"><input type="checkbox" id="deep"><span>Also search by meaning<small>Uses the local MiniLM model for official texts. The first load may take a few minutes.</small></span></label>
+<div class="choice">
+<button type="button" class="minor space" id="preview">Search locally</button>
+<small>See local matches without sending anything. AI search may find different passages.</small>
+</div>
+<hr>
+<p class="small" id="privacy"></p>
+<label class="option space" id="permission" hidden><input type="checkbox" id="share"><span>I have permission to send excerpts from this uploaded edition to the selected provider for this question.</span></label>
+<button type="submit" class="primary space" id="send"><span id="sendText">Ask AI</span><span aria-hidden="true">→</span></button>
+<small class="space" id="status" role="status"></small>
+</form>
+<article class="panel right" id="answer" aria-live="polite">
+<div id="start">
+<h2>Try a question</h2>
+<p class="space">Ask in English, Hindi, Marathi or Hinglish. Answers are in English.</p>
+<div class="intro">
+<button type="button" class="minor example">What does Article 21 of the Constitution protect?</button>
+<button type="button" class="minor example">A person has been following a woman and repeatedly contacting her after she told him to stop. What facts matter?</button>
+<button type="button" class="minor example">What financial disclosures did the Supreme Court discuss in Rajnesh v Neha?</button>
+<button type="button" class="minor example">What are the conditions for mutual consent divorce under Section 13B of the Hindu Marriage Act?</button>
+</div>
+<p class="small">For an uploaded PDF, choose it above and ask about its text or a particular page. <a href="/library/">Manage documents</a></p>
+<p class="small space">Need a structured check of an incident? <a href="/cases/">Use local Case Analysis</a>.</p>
+</div>
+<div id="result"></div>
+<button class="minor space" id="next" type="button" hidden>Ask a follow-up</button>
+</article>
+</div>
+{% include "document_reply.html" %}
+<script>
+(()=>{
+const by=id=>document.getElementById(id);
+const form=by('askForm'),q=by('question'),scope=by('document'),output=by('result'),provider=by('provider');
+let last='',busy=false;
+function note(parent,tag,txt,cls=''){const el=document.createElement(tag);el.className=cls;el.textContent=txt;parent.append(el);return el}
+function permission(){
+ const service=provider.options[provider.selectedIndex]?.value==='openai'?'OpenAI':'Groq';
+ const file=scope.selectedOptions[0]?.dataset.share||'';
+ by('permission').hidden=!file;
+ by('sendText').textContent=provider.value?'Ask '+service:'No API key available';
+ by('privacy').textContent='Asking '+service+' sends the question, date, earlier messages shown here and selected text excerpts to '+service+'. API usage limits or charges may apply.';
+ by('send').disabled=busy||!provider.value||!!(file&&!by('share').checked);
+}
+function clearResult(){output.replaceChildren();by('status').textContent='';by('next').hidden=true;by('start').hidden=false;last='';by('share').checked=false;permission()}
+function context(value){by('prior').textContent=value;by('contextBox').hidden=!value}
+function lock(active){
+ busy=active;
+ for(const el of form.querySelectorAll('input,select,textarea,button'))el.disabled=active;
+ for(const el of document.querySelectorAll('.example'))el.disabled=active;
+ form.setAttribute('aria-busy',String(active));permission();
+}
+function display(data){
+ const follow=renderDocumentReply(output,data);
+ if(data.clarification&&last.length+data.clarification.length+18<=2400)last+='\nYou asked me: '+data.clarification;
+ by('next').hidden=!follow||last.length>2400;
+ if(follow&&last.length>2400)note(output,'p','Start a new question to keep your earlier messages within the limit.','small space');
+}
+async function ask(send){
+ if(busy||!form.reportValidity()||(send&&by('send').disabled))return;
+ const file=scope.selectedOptions[0].dataset.share||'';
+ const body={question:q.value.trim(),prior:by('prior').textContent,incident:by('when').value,provider:provider.value,document:scope.value?Number(scope.value):null,semantic:by('deep').checked,send,share:send&&by('share').checked?file:''};
+ last=[body.prior,body.question].filter(Boolean).join('\n');by('next').hidden=true;by('start').hidden=true;output.replaceChildren();
+ const message=send?'Reading your question and checking the documents…':'Searching the active library on this PC…';
+ by('status').textContent=message;note(output,'h2',message);
+ lock(true);
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),300000);
+ try{
+ const response=await fetch(form.action,{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':form.elements.csrfmiddlewaretoken.value},body:JSON.stringify(body),signal:controller.signal});
+ const data=await response.json();display(data);
+ if(window.innerWidth<841)by('answer').scrollIntoView({block:'start'});
+ }catch{display({error:'The assistant could not finish the request. Your text is still here. Check the local server, then retry.'})}
+ finally{clearTimeout(timer);by('status').textContent='';by('share').checked=false;lock(false)}
+}
+form.onsubmit=e=>{e.preventDefault();ask(true)};
+by('preview').onclick=()=>ask(false);
+by('share').onchange=permission;
+by('clearAll').onclick=()=>{q.value='';scope.value='';by('when').value='';context('');clearResult();q.focus()};
+by('removeContext').onclick=()=>{context('');clearResult();q.focus()};
+by('next').onclick=()=>{context(last);q.value='';clearResult();q.focus()};
+scope.onchange=()=>{context('');clearResult()};
+provider.onchange=()=>{context('');clearResult()};
+q.oninput=clearResult;by('when').onchange=clearResult;by('deep').onchange=clearResult;
+for(const b of document.querySelectorAll('.example'))b.onclick=()=>{context('');q.value=b.textContent;scope.value='';by('when').value='';clearResult();q.focus()};
+if(!provider.value&&[...provider.options].some(el=>!el.disabled))provider.value=[...provider.options].find(el=>!el.disabled).value;
+permission();
+})();
+</script>
+{% endblock %}
