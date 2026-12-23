@@ -44,7 +44,32 @@ def array(item):
 
 
 TEXT = {"type": "string"}
+# The model extracts observations, never a sentence or a citation. Each observation
+# must be traceable to a span in a user turn before local rules can consider it.
+FACTS = [
+    "bodily_hurt",
+    "bone_or_tooth_fracture",
+    "dangerous_means_caused_hurt",
+    "gesture_immediate_force",
+    "blocked_direction",
+    "confined_all_exits",
+    "confinement_duration",
+    "theft",
+    "sudden_seizure",
+    "stolen_value",
+    "first_conviction",
+    "property_or_value_returned",
+    "threat_to_alarm_or_compel",
+    "threat_death_grievous_or_arson",
+    "repeated_pursuit_after_refusal",
+    "single_approach_ended",
+    "deception_induced_payment",
+    "honest_then_failed",
+    "unclear_initial_intent",
+    "other_offence",
+]
 PLAN = obj(
+    observations=array(obj(fact={"type": "string", "enum": FACTS}, evidence=TEXT)),
     intent={"type": "string", "enum": ["search", "clarify", "outside"]},
     searches=array(obj(code=TEXT, locator=TEXT, keywords=TEXT)),
     clarification=TEXT,
@@ -67,6 +92,17 @@ SAFETY = (
     "Never assume guilt, project a court outcome, predict a sentence, identify people or request private details. "
 )
 SEARCH_TASK = SAFETY + (
+    "For a concrete criminal incident, extract observations from the user's account including earlier facts "
+    "unless corrected. For other tasks return an empty observations array. Each evidence string must be a SHORT "
+    "VERBATIM span in the original language (include the act, amount with currency, or full duration with unit). Use a short continuous phrase without rewriting, joining or ellipses. "
+    "Do not use your own questions as evidence. Never extract denied, speculative or merely named conduct. "
+    "Include distinct events even if they happen to the same person. Use the most specific fact tags. "
+    "Use bodily_hurt for actual pain or injury. Distinguish a gesture causing fear of immediate force from actual injury. "
+    "A person deliberately obstructing passage in one direction is blocked_direction. For confinement include a separate confinement_duration if given. For theft include separate observations for "
+    "value, first conviction and restoration if stated. Sudden seizure includes snatching. "
+    "Separate aggravated threats from other threats. For pursuit check repeated following and attempts at contact despite refusal. "
+    "For payments distinguish deceit at the start from genuine intent and later failure. "
+    "Use other_offence for additional conduct outside these categories. For vague allegations use no observations. "
     "Understand the person's problem before searching. Use earlier context to resolve pronouns and follow-ups. "
     "Understand casual language, typing mistakes, Hindi, Marathi and Hinglish. Keep denials, dates and uncertainty. "
     "If a person supplies ONLY a label for an incident (such as harassment, assault, fraud or abuse) "
@@ -187,7 +223,7 @@ def complete(provider, task, data, schema):
     payload = dict(
         model=model,
         temperature=0,
-        max_completion_tokens=750 if schema is PLAN else 2300,
+        max_completion_tokens=1150 if schema is PLAN else 2300,
         response_format={
             "type": "json_schema",
             "json_schema": {"name": "document_research", "strict": True, "schema": schema},

@@ -36,10 +36,10 @@ Open [Research](http://127.0.0.1:8000/). Keep external AI providers and admin di
 
 ## Evaluation and testing
 
-Run the [local checks](#local-checks) from the repository root. For the 65 tests verified without project data or weights, run the following command. The broader suite covers language interpretation, retrieval boundaries, citations, privacy and provider fallbacks. Some tests depend on local assets. The optional topic evaluation uses five-fold cross-validation on a private CSV and reports abstentions separately. It cannot measure the correctness of legal conclusions.
+Run the [local checks](#local-checks) from the repository root. For the 86 tests verified without project data or weights, run the following command. The broader suite covers language interpretation, retrieval boundaries, citations, privacy and provider fallbacks. Some tests depend on local assets. The optional topic evaluation uses five-fold cross-validation on a private CSV and reports abstentions separately. It cannot measure the correctness of legal conclusions.
 
 ```powershell
-& $python legal_ai/manage.py test assistant.tests.Privacy assistant.tests.Web assistant.tests.Summaries assistant.test_knowledge assistant.test_document_answers.Integrity assistant.test_document_answers.Upload assistant.test_conversation.Evidence --noinput
+& $python legal_ai/manage.py test assistant.tests.Privacy assistant.tests.Web assistant.tests.Summaries assistant.test_knowledge assistant.test_document_answers.Integrity assistant.test_document_answers.Upload assistant.test_conversation.Evidence assistant.test_phase7.Decisions --noinput
 ```
 
 The full suite below requires the installed official release, local models, indexes and the original classifier CSV. Expect failures in a source-only checkout.
@@ -66,6 +66,22 @@ On [Research](http://127.0.0.1:8000/), type an anonymised situation and click **
 2. **Search locally** shows matching text without contacting either provider. Exact headings, local topic references and BM25 are available. The optional meaning search uses local MiniLM for official documents.
 3. For an AI explanation, check the text and selected provider before clicking **Ask Groq** or **Ask OpenAI**. A separate checkbox is required on every request that shares text from a locally uploaded edition. Uploads are excluded from all-official searches.
 4. Open the reference below a paragraph for its supporting quotation and page link. **All retrieved passages** shows the longer extracts. **Ask a follow-up** includes the earlier messages shown on screen, including any request for clarification. Review that context before sending. **Start over** clears the form.
+
+### Phase 7 · Incident review with local BNS checks
+
+In **Ask AI** or **Ask Groq**, include the date, what actually happened, any injury, the duration or value where relevant, and whether you want the possible punishment. For example, ask “In May 2025 someone deliberately locked me in a room for six hours without authority. I could not leave. Which provision and possible punishment should I check?” Read the answer, expand each reference and check the full official page. If something is missing, answer the clarification in the same conversation.
+
+When the response says **Incident review with local BNS checks**, the chosen model proposed facts. The app checks spans and selected wording in the account, then uses local explanations and statutory ranges. It checks the active official edition, original PDF, page hashes and exact clause boundaries. A paragraph can cite more than one page. This path avoids a second request to generate a penalty. In ordinary open-ended BNS search the app suppresses free-form penalty statements when the incident review cannot support them. Exact lookups and other document questions still use the general document workflow.
+
+Coverage includes selected cases involving bodily hurt, a threatening gesture, restrictions on movement, theft or snatching, intimidation, stalking and deception inducing payment. Dates, the injury and its cause, repeated conduct, the timing of intent, the value of property and the duration of confinement can change the result. Multiple issues are separate leads. Never total their maximum terms.
+
+Interpretation is fallible. Denials, mixed languages, ambiguous amounts, multiple actors, changed accounts and special laws may need separate review. The installed text is an edition snapshot, not a complete history of amendments. Verify the law on the incident date with a qualified lawyer. These checks neither determine guilt nor predict a sentence. The separate **Case Analysis** workflow still runs locally.
+
+To run the new offline checks with the official library installed, use the following command.
+
+```powershell
+& $python legal_ai/manage.py test assistant.test_phase7 --noinput
+```
 
 ### Provider setup and privacy
 

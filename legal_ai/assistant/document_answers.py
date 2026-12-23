@@ -11,6 +11,7 @@ from django.views.decorators.debug import sensitive_post_parameters
 from django.views.decorators.http import require_http_methods, require_POST
 
 from . import answer_search as search, grounded_ai as ai, knowledge as kb
+from . import case_reasoning
 from .incident_help import words, incident
 from .knowledge_views import local
 from .retrieval import is_urgent, normalize, CRISIS
@@ -223,6 +224,12 @@ def respond(data):
             plans = search.plan_items(suggestions, docs)
             intent = suggestions.get("intent")
             missing = missing_conduct(text) if not context and not upload else ""
+            if not missing and not restricted and not upload:
+                review = case_reasoning.resolve(
+                    suggestions, text, docs, period, ai.PROVIDERS[provider][0], notice
+                )
+                if review:
+                    return review
             if (
                 missing
                 or intent == "clarify"
@@ -253,9 +260,7 @@ def respond(data):
         for i, s in enumerate(sources, 1):
             s["id"] = i
         notice = " ".join(
-            filter(
-                None, [notice, period.message or "Check the date and applicable legal edition."]
-            )
+            filter(None, [notice, period.message or "Check the date and applicable legal edition."])
         )
     result = dict(
         status="passages" if sources else "insufficient",
@@ -277,11 +282,24 @@ def respond(data):
                 search.recheck(sources)
                 raw = ai.compose(provider, question, sources)
                 points = verified_points(raw, sources)
-                if points and not re.search(
-                    r"(?i)\b(?:sentenc\w*|punish\w*|penalt\w*|imprison\w*|jail|fine|prison|saza\w*)\b",
-                    text,
-                ):
-                    points = [p for p in points if not PENALTY.search(p["statement"])]
+                # On open-ended incidents, a genuine quote from a neighbouring
+                # provision is not proof that its sentence applies to the facts.
+                if points:
+                    requested = case_reasoning.PUNISHMENT.search(text)
+                    points = [
+                        p
+                        for p in points
+                        if not PENALTY.search(p["statement"])
+                        or (
+                            requested
+                            and (
+                                upload
+                                or refs
+                                or page is not None
+                                or sources[p["source"] - 1]["code"] != "BNS"
+                            )
+                        )
+                    ]
                 result["provider"] = ai.PROVIDERS[provider][0]
                 if points:
                     incomplete = len(points) < len(raw["points"]) or raw["status"] == "partial"
